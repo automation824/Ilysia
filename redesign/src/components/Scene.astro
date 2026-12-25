@@ -1,0 +1,361 @@
+---
+/**
+ * Homepage "living painting": the village at dusk. With WebGL2 the section becomes a scroll tour
+ * (walk to the house → the door opens → inside, her photos hang on the walls). Without WebGL or with
+ * reduced motion it is a still painting with falling petals and a door button that leads to #inside.
+ */
+import { roomFrames, door } from '../lib/room';
+import { songs, streaming } from '../data/site';
+import { roomObjects } from '../data/roomObjects';
+const frames = await roomFrames();
+// the piano's songbook: BLESSED, a song per spread; the right page's music is decorative (notes at random,
+// seeded per song — not a real score)
+const listen = ['Spotify', 'Apple Music'].map((n) => streaming.find((s) => s.name === n)).filter((s): s is (typeof streaming)[number] => !!s);
+const music = (i: number) => {
+  let seed = 101 + i * 17;
+  const r = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  return Array.from({ length: 6 }, (_, st) => {
+    const y0 = 14 + st * 42;
+    return { lines: [0, 1, 2, 3, 4].map((l) => y0 + l * 4.6), notes: Array.from({ length: 11 }, (_, n) => ({ x: 24 + n * 19 + r() * 4, y: y0 + Math.floor(r() * 9) * 2.3 })) };
+  });
+};
+// the 15 stops of the walk: entrance, 5 left wall, back-left, fireplace, back-right, 5 right wall, look back
+const KEY_PHOTO = [-1, 0, 1, 2, 3, 4, 5, -1, 6, 7, 8, 9, 10, 11, -1];
+const PLACES: Record<number, string> = { 0: 'Welcome in', 7: 'By the fireplace', 14: 'The way out' };
+const stops = KEY_PHOTO.map((ph, k) => ({ k, photo: ph, label: ph >= 0 ? frames[ph].caption : PLACES[k] }));
+const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv, full }) => ({ caption, aspect, uv, full })), songs: songs.map(({ title, credit }) => ({ title, credit })) });
+---
+<section class="scene night" data-scene data-payload={payload} aria-labelledby="scene-title">
+  <div class="stage">
+    <img class="painting" src="/scene/village.webp" width="1672" height="941" alt="A storybook village at dusk: a timber-framed house with glowing windows and a wooden door, cherry blossoms, a stone bridge over a stream and snowy mountains." fetchpriority="high" decoding="async" data-painting />
+    <canvas class="gl" data-scene-canvas aria-hidden="true"></canvas>
+    <canvas class="street3d" data-street3d aria-hidden="true"></canvas>
+    <canvas class="petals" data-petals aria-hidden="true"></canvas>
+    <canvas class="notes" data-notes aria-hidden="true"></canvas>
+    <div class="flash" data-flash aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="copy container" data-scene-copy>
+      <span class="eyebrow" data-hero-in>Ilysia Pierce · Singer, Cantor &amp; Recording Artist</span>
+      <h1 id="scene-title" class="display title" data-hero-split>Songs about G‑d, <em>light</em> &amp; gratitude</h1>
+      <p class="lede" data-hero-in><strong>BLESSED</strong> — the debut album. A collection of beautiful interfaith spiritual songs, now streaming everywhere.</p>
+      <div class="cta" data-hero-in>
+        <button class="btn btn-gold" type="button" data-play="something-about-those-candles" data-cursor="link">
+          <span class="play-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5.5v13l11-6.5z" fill="currentColor" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></span>
+          <span>Play “Those Candles”</span>
+        </button>
+        <a class="btn btn-ghost" href="#inside" data-door-go data-cursor="link">Step inside the house</a>
+      </div>
+    </div>
+
+    <button class="door-hit" type="button" tabindex="-1" aria-hidden="true" data-door-go data-door-hit data-cursor-label="Open the door"></button>
+    <a class="door-hint" href="#inside" data-door-go data-door-hint aria-label="Open the door and step inside">
+      <span class="ring" aria-hidden="true"></span><span class="label">Step inside</span>
+    </a>
+
+    <div class="room-ui" data-room-ui aria-live="polite">
+      <div class="container room-bar">
+        <div class="room-meta">
+          <span class="eyebrow">Inside the house</span>
+          <p class="room-caption" data-room-caption>{frames[0].caption}</p>
+          <span class="room-count"><span data-room-index>01</span> / {String(frames.length).padStart(2, '0')}</span>
+        </div>
+        <nav class="room-nav" aria-label="Walk around the room">
+          <button type="button" class="nav-btn" data-room-prev aria-label="Previous stop" data-cursor="link">←</button>
+          <ol class="stops">
+            {stops.map((st) => (
+              <li><button type="button" class:list={['stop', { place: st.photo < 0 }]} data-stop={st.k} aria-label={`Go to: ${st.label}`} title={st.label} data-cursor="link"><span></span></button></li>
+            ))}
+          </ol>
+          <button type="button" class="nav-btn" data-room-next aria-label="Next stop" data-cursor="link">→</button>
+        </nav>
+        <div class="room-actions">
+          <button class="btn btn-gold btn-sm" type="button" data-room-view data-cursor="link">View photo</button>
+          <a class="btn btn-ghost btn-sm" href="/gallery/" data-cursor="link">All photos</a>
+        </div>
+      </div>
+      <p class="room-tip" data-room-tip>Drag to look around · click a photo or use ← → to walk · scroll on to leave the house</p>
+    </div>
+
+    <!-- at the piano: the songbook and the keys, laid over the picture by scripts/piano.ts -->
+    <div class="piano" data-piano aria-hidden="true">
+      <div class="pn-book" data-pn-book>
+        {songs.map((s, i) => (
+          <div class:list={['pn-spread', { 'is-current': i === 0 }]} data-pn-spread={i} data-track={s.track} aria-hidden={i ? 'true' : 'false'}>
+            <article class="pn-page pn-l" aria-label={`Song ${i + 1} of ${songs.length} on Blessed: ${s.title}`}>
+              <p class="pn-album">Blessed · Ilysia Pierce</p>
+              <p class="pn-no">No. {i + 1} of {songs.length}</p>
+              <h3 class:list={['pn-title', { long: s.title.length > 22 }]}>{s.title}</h3>
+              <p class="pn-credit">Written by {s.credit}</p>
+              {s.track ? (
+                <button class="pn-play" type="button" data-play={s.track}><span aria-hidden="true">▶</span> Hear Ilysia sing it</button>
+              ) : (
+                <p class="pn-listen">Hear the album on {listen.map((l, k) => (<>{k ? ' · ' : ''}<a href={l.url} target="_blank" rel="noopener">{l.name}</a></>))}</p>
+              )}
+              <p class="pn-touch">{s.track ? 'or touch the keys' : 'touch the keys to play along'}</p>
+              <span class="pn-folio">{i * 2 + 1}</span>
+            </article>
+            <div class="pn-page pn-r" aria-hidden="true">
+              <p class="pn-rtitle">{s.title}</p>
+              <svg class="pn-music" viewBox="0 0 240 262" aria-hidden="true">
+                {music(i).map((st) => (<g>{st.lines.map((y) => <line x1="8" x2="232" y1={y} y2={y} />)}{st.notes.map((nt) => <><ellipse cx={nt.x} cy={nt.y} rx="2.9" ry="2.1" transform={`rotate(-22 ${nt.x} ${nt.y})`} /><rect x={nt.x + 2.2} y={nt.y - 13} width="0.9" height="13" /></>)}</g>))}
+              </svg>
+              <span class="pn-folio">{i * 2 + 2}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="pn-keys" data-pn-keys aria-hidden="true"></div>
+      <div class="pn-notes" data-pn-notes aria-hidden="true"></div>
+      <div class="pn-bar">
+        <button type="button" class="btn btn-ghost btn-sm" data-pn-back data-cursor="link">← Stand up</button>
+        <div class="pn-pages" role="group" aria-label="Songbook pages">
+          <button type="button" class="nav-btn" data-pn-prev aria-label="Previous song" data-cursor="link">‹</button>
+          <span class="pn-count" data-pn-count aria-live="polite">1 / {songs.length}</span>
+          <button type="button" class="nav-btn" data-pn-next aria-label="Next song" data-cursor="link">›</button>
+        </div>
+        <p class="pn-tip">Touch the keys to play · Esc to stand up</p>
+      </div>
+    </div>
+    <div class="piano-hint" data-piano-hint aria-hidden="true">♪ Play the piano</div>
+
+    <!-- a closer look at one of the room's things (scene.ts) -->
+    <div class="closer" data-closer aria-hidden="true">
+      {roomObjects.map((o, i) => (
+        <div class="cl-item" data-cl-item={i} data-cl-id={o.id}>
+          <span class="eyebrow">A closer look</span>
+          <h3 class="cl-name">{o.name}</h3>
+          <p class="cl-text">{o.text}</p>
+          {(o.play || o.link) && (
+            <div class="cl-links">
+              {o.play && <button class="btn btn-gold btn-sm" type="button" data-play={o.play.track} data-cursor="link">{o.play.label}</button>}
+              {o.link && <a class="btn btn-ghost btn-sm" href={o.link.href} data-cursor="link">{o.link.label}</a>}
+            </div>
+          )}
+        </div>
+      ))}
+      <div class="cl-bar">
+        <button type="button" class="btn btn-ghost btn-sm" data-cl-back data-cursor="link">← Back to the room</button>
+        <span class="cl-tip">Move the mouse to look round it · Esc to go back</span>
+      </div>
+    </div>
+
+    <p class="street-tip" data-street-tip aria-hidden="true"></p>
+    <a class="skip" href="#music" data-scene-skip>Skip the tour ↓</a>
+  </div>
+</section>
+
+<style>
+  .scene { position: relative; height: 100svh; min-height: 560px; color: var(--text); }
+  /* the street, the door and a short rest inside (scene.ts SCROLL_SPAN): the walk round the room is by clicks, not the wheel */
+  :global(html.gl-tour) .scene, :global(html.seq-tour) .scene { height: 417vh; }
+  .stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; background: #241f4e; }
+  .painting, .gl, .petals { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .painting { object-fit: cover; object-position: var(--fx, 50%) 50%; z-index: 0; }
+  @media (max-aspect-ratio: 1/1) { .painting { --fx: 73.5%; } }
+  .gl { z-index: 1; opacity: 0; transition: opacity 1.2s var(--ease-out); image-rendering: auto; }
+  .gl:global(.is-ready) { opacity: 1; }
+  .petals { z-index: 2; pointer-events: none; }
+  /* looking round the street without WebGL: the first frame's depth layers, laid over the frames while turned */
+  .street3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; visibility: hidden; }
+  .street3d:global(.is-on) { visibility: visible; }
+  /* the music drifting out of the house's windows */
+  .notes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  /* the door itself: click to walk in (placed over the painted door by script); it glows under the pointer */
+  .door-hit {
+    position: absolute; left: 0; top: 0; z-index: 5; width: 0; height: 0; padding: 0; border: 0; background: none;
+    border-radius: 50% 50% 5px 5px / 24% 24% 5px 5px; cursor: pointer; visibility: hidden;
+  }
+  .door-hit:global(.is-on) { visibility: visible; }
+  .door-hit::after {
+    content: ''; position: absolute; inset: -2px; border-radius: inherit; opacity: 0; transition: opacity 0.35s;
+    background: radial-gradient(60% 45% at 50% 60%, rgb(255 226 170 / 0.38), rgb(255 200 120 / 0.12) 70%, transparent);
+    box-shadow: 0 0 44px 14px rgb(255 190 100 / 0.55), 0 0 10px 2px rgb(255 230 180 / 0.8), inset 0 0 30px 8px rgb(255 220 160 / 0.65);
+  }
+  .door-hit:hover::after, .scene:global(.door-hover) .door-hit::after { opacity: 1; }
+  .scene:global(.door-hover) .door-hint .ring { animation-duration: 0.9s; box-shadow: 0 0 44px 12px rgb(255 190 100 / 0.75), inset 0 0 22px rgb(255 190 100 / 0.6); }
+  .street-tip {
+    position: absolute; left: 50%; bottom: 30px; z-index: 6; translate: -50% 8px; margin: 0; padding: 8px 16px; border-radius: 999px;
+    font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text); white-space: nowrap;
+    background: rgb(20 18 60 / 0.62); border: 1px solid var(--line);
+    opacity: 0; pointer-events: none; transition: opacity 0.5s, translate 0.5s var(--ease-out);
+  }
+  .street-tip:global(.is-on) { opacity: 1; translate: -50% 0; }
+  :global(html.gl-tour) .petals { display: none; }
+  .flash { position: absolute; inset: 0; z-index: 2; background: #fff0d6; opacity: 0; pointer-events: none; }
+  .room-ui :global(.is-off) { opacity: 0; pointer-events: none; }
+  .scrim {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(70% 75% at 12% 32%, rgb(20 18 60 / 0.62), transparent 70%), linear-gradient(180deg, rgb(20 18 60 / 0.35), transparent 30%);
+  }
+
+  .copy { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; pointer-events: none; }
+  .copy > * { pointer-events: auto; max-width: 40rem; }
+  .title { margin-top: 22px; font-size: clamp(3.2rem, 7.2vw, 8.6rem); max-width: 10.5ch; text-shadow: 0 4px 40px rgb(10 8 40 / 0.55); }
+  .lede { margin-top: 26px; font-size: 1.08rem; color: var(--text); text-shadow: 0 2px 16px rgb(10 8 40 / 0.7); }
+  .lede strong { font-weight: 600; letter-spacing: 0.06em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+  .play-ico { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -12px; border-radius: 50%; background: var(--btn-fg); color: var(--btn-bg); }
+  .play-ico svg { width: 14px; height: 14px; }
+  .i-pause { display: none; }
+  :global(.is-playing) > .play-ico .i-play { display: none; }
+  :global(.is-playing) > .play-ico .i-pause { display: block; }
+  .btn-ghost { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgb(20 18 60 / 0.25); }
+
+  /* glowing hotspot on the door (positioned by script; static % fallback) */
+  .door-hint {
+    position: absolute; z-index: 5; left: var(--dx, 84.6%); top: var(--dy, 66%); translate: -50% -50%;
+    display: grid; justify-items: center; gap: 10px; color: #fff; text-decoration: none;
+    transition: opacity 0.4s;
+  }
+  .door-hint .ring {
+    width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgb(255 214 150 / 0.95);
+    box-shadow: 0 0 30px 6px rgb(255 190 100 / 0.55), inset 0 0 20px rgb(255 190 100 / 0.45);
+    animation: door-pulse 2.2s ease-in-out infinite;
+  }
+  .door-hint .label {
+    padding: 7px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    background: rgb(29 33 96 / 0.72); border: 1px solid rgb(255 214 150 / 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .door-hint:hover .ring { animation-duration: 0.9s; }
+  @keyframes door-pulse { 0%, 100% { transform: scale(0.86); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
+  @media (max-aspect-ratio: 1/1) { .door-hint { --dx: 74%; } }
+
+  .room-ui { position: absolute; inset: auto 0 0 0; z-index: 6; padding-bottom: 96px; opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
+  .room-ui:global(.is-on) { opacity: 1; visibility: visible; transition: opacity 0.6s; }
+  .room-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }
+  /* the strip itself lets the pointer through to the room (the piano sits low in the picture); only its controls catch it */
+  .room-ui, .room-bar, .room-meta, .room-tip { pointer-events: none; }
+  .room-nav, .room-actions { pointer-events: auto; }
+  .room-caption { font-family: var(--serif); font-size: clamp(1.8rem, 3.4vw, 3.2rem); line-height: 1.05; margin-top: 12px; text-shadow: 0 2px 24px rgb(0 0 0 / 0.55); max-width: 20ch; }
+  .room-count { display: block; margin-top: 10px; font-size: 0.8rem; letter-spacing: 0.14em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .room-actions { display: flex; gap: 10px; }
+  .room-nav { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 999px; background: rgb(29 33 96 / 0.55); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .nav-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--text); border: 1px solid var(--line); transition: background-color 0.3s, color 0.3s; }
+  .nav-btn:hover { background: var(--accent); color: var(--bg); }
+  .stops { display: flex; align-items: center; gap: 2px; }
+  .stop { width: 18px; height: 26px; display: grid; place-items: center; }
+  .stop span { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--text-rgb) / 0.4); transition: background-color 0.3s, transform 0.4s var(--ease-out); }
+  .stop.place span { border-radius: 2px; transform: rotate(45deg); }
+  .stop:hover span { background: var(--text); transform: scale(1.4); }
+  .stop:global(.is-current) span { background: var(--accent); transform: scale(1.7); box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.8); }
+  .stop.place:global(.is-current) span { transform: rotate(45deg) scale(1.7); }
+  .room-tip { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+
+  .skip {
+    position: absolute; z-index: 6; right: var(--pad); top: 104px; padding: 8px 14px; border-radius: 999px;
+    font-size: 0.78rem; color: var(--text); background: rgb(20 18 60 / 0.35); border: 1px solid var(--line);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.4s;
+  }
+  :global(html.gl-tour) .skip, :global(html.seq-tour) .skip { opacity: 1; pointer-events: auto; }
+  /* recording the fallback image sequence: frames only, no page controls */
+  :global(html.export-mode) :is(.copy, .door-hint, .door-hit, .street-tip, .notes, .street3d, .room-ui, .skip, .scrim, .petals, .piano, .piano-hint, .closer) { visibility: hidden !important; }
+
+  /* at the piano */
+  .scrim { transition: opacity 0.6s; }
+  .scene:global(.is-piano) .scrim { opacity: 0; }
+  .scene:global(.is-piano) .room-ui { opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
+  .piano { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+  .piano:global(.is-on) { opacity: 1; visibility: visible; transition: opacity 0.35s; }
+  .pn-book, .pn-keys { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: auto; }
+  .pn-book { width: 520px; height: 340px; color: #2a1d2a; font-family: var(--serif); }
+  .pn-spread { position: absolute; inset: 0; display: none; }
+  .pn-spread.is-current { display: flex; }
+  .pn-page { position: relative; width: 50%; height: 100%; padding: 24px 16px 0; text-align: center; cursor: pointer; }
+  .pn-l { background: linear-gradient(90deg, #efe4cc 0%, #f8f1e1 80%, #ddd0b4 100%); }
+  .pn-r { background: linear-gradient(90deg, #ddd0b4 0%, #f8f1e1 20%, #efe4cc 100%); padding: 18px 10px 0; }
+  .pn-album { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: #8f2f55; }
+  .pn-no { margin-top: 14px; font-style: italic; font-size: 15px; color: #6b5a48; }
+  .pn-title { margin: 10px auto 0; font-size: 36px; line-height: 1.02; font-style: italic; font-weight: 400; max-width: 10ch; }
+  .pn-title.long { font-size: 26px; max-width: 13ch; }
+  .pn-credit { margin-top: 12px; font-size: 13.5px; line-height: 1.3; color: #5b4a3a; }
+  .pn-play { margin-top: 14px; padding: 9px 15px; border-radius: 999px; font: 700 12px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: #fff8ec; background: #8f2f55; cursor: pointer; }
+  .pn-play:hover, .pn-play:global(.is-playing) { background: #b23d6c; }
+  .pn-listen { margin-top: 14px; font-size: 13.5px; line-height: 1.35; color: #5b4a3a; }
+  .pn-listen a { color: #8f2f55; text-decoration: underline; text-underline-offset: 2px; }
+  .pn-touch { margin-top: 8px; font-size: 12px; font-style: italic; color: #7b6a56; }
+  .pn-folio { position: absolute; bottom: 10px; left: 0; right: 0; font-size: 11px; color: #8b7a66; }
+  .pn-rtitle { font-style: italic; font-size: 15px; color: #2a1d2a; }
+  .pn-music { display: block; width: 100%; margin-top: 6px; }
+  .pn-music line { stroke: rgb(40 30 30 / 0.55); stroke-width: 0.6; }
+  .pn-music ellipse, .pn-music rect { fill: rgb(30 22 22 / 0.85); }
+  .pn-keys { width: 1400px; height: 155px; touch-action: none; }
+  .pn-keys :global(.pk) { position: absolute; top: 0; height: 100%; cursor: pointer; border-radius: 0 0 6px 6px; }
+  .pn-keys :global(.pk.b) { height: 62%; z-index: 1; }
+  .pn-keys :global(.pk.is-down) { animation: pk-hit 0.7s ease-out; }
+  @media (hover: hover) { .pn-keys :global(.pk:hover) { background: rgb(255 214 150 / 0.18); } }
+  @keyframes pk-hit { 0%, 18% { background: rgb(255 176 80 / 0.85); box-shadow: 0 0 36px 10px rgb(255 190 100 / 0.75); } 100% { background: rgb(255 190 100 / 0); box-shadow: 0 0 0 0 rgb(255 190 100 / 0); } }
+  /* the music signs that rise from the keys */
+  .pn-notes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .pn-notes :global(.pn-note) {
+    position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; pointer-events: none;
+    font: 400 46px/1 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', 'Noto Music', 'Noto Sans Symbols 2', serif;
+    color: #fff1c9;
+    text-shadow: 0 0 1.5px rgb(90 30 60 / 0.75), 0 0 3px #fff, 0 0 8px #ffd27a, 0 0 16px rgb(255 170 80 / 0.95), 0 0 30px rgb(255 130 170 / 0.7), 0 0 52px rgb(190 120 255 / 0.5);
+  }
+  .pn-notes :global(.pn-note.rose) { color: #ffe0ea; text-shadow: 0 0 1.5px rgb(90 20 50 / 0.75), 0 0 3px #fff, 0 0 8px #ff9fc0, 0 0 16px rgb(240 90 150 / 0.95), 0 0 30px rgb(200 110 255 / 0.7), 0 0 52px rgb(255 190 110 / 0.45); }
+  .pn-notes :global(.pn-note.lilac) { color: #f1e6ff; text-shadow: 0 0 1.5px rgb(50 20 90 / 0.75), 0 0 3px #fff, 0 0 8px #c9a8ff, 0 0 16px rgb(150 100 255 / 0.95), 0 0 30px rgb(255 120 200 / 0.65), 0 0 52px rgb(255 200 120 / 0.45); }
+  .pn-notes :global(.pn-note.pearl) { color: #ffffff; text-shadow: 0 0 1.5px rgb(80 50 30 / 0.7), 0 0 3px #fff, 0 0 8px #fff4d8, 0 0 16px rgb(255 214 150 / 0.95), 0 0 30px rgb(180 160 255 / 0.7), 0 0 52px rgb(255 150 200 / 0.45); }
+  .pn-notes :global(.pn-spark) {
+    position: absolute; left: 0; top: 0; width: 9px; height: 9px; border-radius: 50%; opacity: 0; will-change: transform, opacity;
+    background: radial-gradient(circle, #fff 0 30%, rgb(255 220 150 / 0.9) 45%, rgb(255 200 120 / 0) 72%);
+    box-shadow: 0 0 10px 3px rgb(255 210 140 / 0.65);
+  }
+  .pn-notes :global(.pn-bloom) {
+    position: absolute; left: 0; top: 0; width: 90px; height: 90px; border-radius: 50%; opacity: 0; will-change: transform, opacity;
+    background: radial-gradient(circle, rgb(255 236 190 / 0.85) 0 12%, rgb(255 190 120 / 0.45) 38%, rgb(220 150 255 / 0.18) 58%, rgb(255 190 120 / 0) 72%);
+  }
+  .pn-bar {
+    position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: flex; align-items: center; gap: 14px;
+    padding: 8px 10px 8px 8px; border-radius: 999px; background: rgb(29 33 96 / 0.72); border: 1px solid var(--line); pointer-events: auto; white-space: nowrap;
+  }
+  .pn-pages { display: flex; align-items: center; gap: 8px; }
+  .pn-count { min-width: 4.2em; text-align: center; font-size: 0.85rem; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+  .pn-tip { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); padding-right: 8px; }
+  @media (max-width: 1000px) { .pn-tip { display: none; } }
+  .piano-hint {
+    position: absolute; z-index: 7; left: 0; top: 0; padding: 7px 14px; border-radius: 999px; pointer-events: none;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+    background: rgb(29 33 96 / 0.8); border: 1px solid rgb(255 214 150 / 0.5); color: #fff; opacity: 0; transition: opacity 0.2s;
+  }
+  .piano-hint:global(.is-on) { opacity: 1; }
+  /* a closer look */
+  .scene:global(.is-closer) .room-ui { opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
+  .scene:global(.is-closer) .scrim { opacity: 0.55; }
+  .closer {
+    position: absolute; z-index: 6; left: var(--pad); bottom: 96px; width: min(25rem, calc(100% - 2 * var(--pad)));
+    padding: 22px 24px 18px; border-radius: 18px; background: rgb(24 22 66 / 0.82); border: 1px solid rgb(255 214 150 / 0.35);
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6); color: var(--text);
+    opacity: 0; visibility: hidden; translate: 0 14px; transition: opacity 0.35s, translate 0.45s var(--ease-out), visibility 0s 0.35s;
+  }
+  .closer:global(.is-on) { opacity: 1; visibility: visible; translate: 0 0; transition: opacity 0.35s, translate 0.45s var(--ease-out); }
+  .cl-item { display: none; }
+  .cl-item:global(.is-current) { display: block; }
+  .cl-name { margin-top: 8px; font-family: var(--serif); font-size: clamp(1.6rem, 2.6vw, 2.3rem); font-weight: 400; line-height: 1.05; }
+  .cl-text { margin-top: 10px; color: var(--text-dim); line-height: 1.55; font-size: 0.95rem; }
+  .cl-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .cl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .cl-tip { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+  /* dragging to look round: horizontal drags turn, vertical swipes still scroll on touch screens */
+  :global(html.gl-tour) .gl, :global(html.seq-tour) .gl { touch-action: pan-y; }
+  .gl:global(.is-dragging) { cursor: grabbing !important; }
+
+  .door-hint .label { white-space: nowrap; }
+  @media (max-width: 700px) {
+    .flash { position: absolute; inset: 0; z-index: 2; background: #fff0d6; opacity: 0; pointer-events: none; }
+  .room-ui :global(.is-off) { opacity: 0; pointer-events: none; }
+  .scrim { background: linear-gradient(180deg, rgb(20 18 60 / 0.82) 0%, rgb(20 18 60 / 0.6) 42%, rgb(20 18 60 / 0.1) 66%, transparent 80%); }
+    .room-tip { display: none; }
+    .street-tip { bottom: 92px; max-width: calc(100vw - 40px); white-space: normal; text-align: center; font-size: 0.62rem; letter-spacing: 0.1em; padding: 7px 12px; }
+    .room-nav { order: 3; width: 100%; justify-content: space-between; }
+    .stop { width: 14px; }
+    .copy { justify-content: flex-start; padding-top: 120px; }
+    .title { font-size: clamp(2.7rem, 12vw, 4rem); }
+    .room-ui { padding-bottom: 84px; }
+    .skip { top: 84px; }
+    .pn-tip { display: none; }
+    .pn-bar { bottom: 88px; gap: 10px; }
+    .closer { bottom: 84px; padding: 18px 18px 14px; }
+    .cl-tip { display: none; }
+  }
+</style>

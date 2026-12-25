@@ -1,0 +1,23 @@
+---
+/** JotForm embed (the artist's existing forms), framed to match the site. Height follows the form via postMessage. */
+interface Props { id: string; title: string; minHeight?: number }
+const { id, title, minHeight = 900 } = Astro.props;
+---
+<div class="jf">
+  <iframe
+    id={`JotFormIFrame-${id}`}
+    title={title}
+    src={`https://form.jotform.com/${id}`}
+    data-jotform={id}
+    style={`min-height:${minHeight}px`}
+    loading="lazy"
+    allow="geolocation; microphone; camera; fullscreen"
+  ></iframe>
+  <p class="jf-note">Form not loading? <a class="link-underline" href={`https://form.jotform.com/${id}`} target="_blank" rel="noopener">Open it in a new tab ↗</a></p>
+</div>
+
+<style>
+  .jf { position: relative; }
+  iframe { display: block; width: 100%; border: 0; border-radius: 22px; background: #111; box-shadow: 0 0 0 1px var(--line), 0 50px 100px -50px rgb(42 34 64 / 0.32); }
+  .jf-note { margin-top: 14px; font-size: 0.82rem; color: var(--text-faint); }
+</style>

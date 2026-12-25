@@ -1,0 +1,91 @@
+---
+/** "Inside the house": framed photos on a timber-framed plaster wall. Shown when the WebGL tour is not
+ *  running (no WebGL2, reduced motion, no JS). Also holds the photo viewer used by both versions. */
+import { roomFrames } from '../lib/room';
+const frames = await roomFrames();
+---
+<section id="inside" class="inside" aria-labelledby="inside-title">
+  <div class="beam top" aria-hidden="true"></div>
+  <div class="container head">
+    <span class="eyebrow" data-reveal>Welcome in</span>
+    <h2 id="inside-title" class="h2" data-split>Inside the <em>house</em></h2>
+    <p class="lede" data-reveal>Moments from the studio, the stage and the celebrations along the way.</p>
+  </div>
+  <ul class="wall" data-wall>
+    {frames.map((f, i) => (
+      <li class:list={['frame', f.aspect < 1 ? 'portrait' : 'landscape']}>
+        <span class="lamp" aria-hidden="true"></span>
+        <button type="button" class="pic" data-view-index={i} data-cursor-label="View">
+          <img src={f.thumb} alt={f.caption} loading="lazy" decoding="async" />
+        </button>
+        <span class="cap">{f.caption}</span>
+      </li>
+    ))}
+  </ul>
+  <div class="container more"><a class="btn btn-ghost" href="/gallery/" data-cursor="link">See all photos</a></div>
+  <div class="beam bottom" aria-hidden="true"></div>
+</section>
+
+<dialog class="viewer night" data-viewer aria-label="Photo viewer" data-frames={JSON.stringify(frames.map((f) => ({ full: f.full, caption: f.caption, w: f.w, h: f.h })))}>
+  <figure>
+    <img data-viewer-img alt="" />
+    <figcaption><span data-viewer-cap></span><span class="count" data-viewer-count></span></figcaption>
+  </figure>
+  <button type="button" class="vbtn prev" data-viewer-prev aria-label="Previous photo">←</button>
+  <button type="button" class="vbtn next" data-viewer-next aria-label="Next photo">→</button>
+  <button type="button" class="vbtn close" data-viewer-close aria-label="Close">✕</button>
+</dialog>
+
+<style>
+  :global(html.gl-tour) .inside { display: none; }
+  .inside {
+    position: relative; overflow: hidden; padding: clamp(90px, 10vw, 150px) 0;
+    /* warm plaster + timber framing, matching the house outside */
+    background:
+      radial-gradient(60% 50% at 50% 30%, rgb(255 214 150 / 0.35), transparent 70%),
+      linear-gradient(180deg, #f6e9d4, #efdcc0);
+  }
+  .beam { position: absolute; left: 0; right: 0; height: 26px; background: linear-gradient(180deg, #7a4a2c, #5d3720); box-shadow: 0 6px 18px rgb(60 30 10 / 0.35); }
+  .beam.top { top: 0; } .beam.bottom { bottom: 0; }
+  .head { position: relative; text-align: center; display: grid; justify-items: center; }
+  .head .h2 { margin-top: 16px; }
+  .head .lede { margin-top: 18px; text-align: center; }
+  .wall {
+    display: flex; gap: clamp(28px, 4vw, 64px); align-items: center; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 70px var(--pad) 40px; scrollbar-width: thin;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(25vw - 14px), rgb(107 65 40 / 0.85) calc(25vw - 14px) 25vw) fixed;
+    border-block: 14px solid #6b4128;
+  }
+  .frame { position: relative; flex: none; scroll-snap-align: center; display: grid; justify-items: center; gap: 16px; }
+  .portrait .pic { width: clamp(220px, 24vw, 320px); aspect-ratio: 4 / 5; }
+  .landscape .pic { width: clamp(300px, 36vw, 480px); aspect-ratio: 4 / 3; }
+  .pic {
+    display: block; padding: 12px; border-radius: 4px; overflow: hidden; cursor: pointer;
+    background: linear-gradient(135deg, #c99a4a, #8a5f22 45%, #d9b060 70%, #7d5520);
+    box-shadow: 0 30px 50px -24px rgb(60 30 10 / 0.6), inset 0 0 0 2px rgb(255 240 200 / 0.4);
+    transition: transform 0.6s var(--ease-out);
+  }
+  .pic img { width: 100%; height: 100%; object-fit: cover; border: 6px solid #f8f1e4; }
+  .pic:hover { transform: translateY(-6px) rotate(-0.4deg); }
+  .lamp { position: absolute; top: -46px; width: 120px; height: 60px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 205 130 / 0.75), transparent); pointer-events: none; }
+  .lamp::before { content: ''; position: absolute; left: 50%; top: 10px; width: 46px; height: 8px; translate: -50% 0; border-radius: 6px; background: #8d6a2f; }
+  .cap { font-family: var(--serif); font-size: 1.25rem; color: #4a3326; text-align: center; max-width: 22ch; }
+  .more { display: flex; justify-content: center; margin-top: 20px; }
+
+  .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(18 18 52 / 0.96); color: var(--text); overflow: hidden; }
+  .viewer::backdrop { background: transparent; }
+  .viewer[open] { display: grid; place-items: center; animation: v-in 0.45s var(--ease-out); }
+  @keyframes v-in { from { opacity: 0; } }
+  figure { margin: 0; display: grid; justify-items: center; gap: 16px; padding: 70px 90px 30px; }
+  figure img { max-width: 100%; max-height: calc(100dvh - 150px); width: auto; height: auto; border-radius: 8px; box-shadow: 0 40px 100px -30px #000; }
+  figcaption { display: flex; gap: 18px; font-family: var(--serif); font-size: 1.4rem; }
+  .count { font-family: var(--sans); font-size: 0.8rem; color: var(--accent); align-self: center; }
+  .vbtn { position: absolute; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; background: rgb(29 33 96 / 0.6); color: var(--text); transition: background-color 0.3s, color 0.3s; }
+  .vbtn:hover { background: var(--accent); color: var(--bg); }
+  .prev { left: 22px; top: 50%; translate: 0 -50%; } .next { right: 22px; top: 50%; translate: 0 -50%; } .close { right: 22px; top: 20px; }
+  @media (max-width: 700px) {
+    figure { padding: 70px 12px 90px; }
+    .prev, .next { top: auto; bottom: 20px; translate: none; }
+    .prev { left: calc(50% - 66px); } .next { right: calc(50% - 66px); }
+  }
+</style>

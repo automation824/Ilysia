@@ -1,0 +1,309 @@
+---
+/**
+ * Privacy — "What stays between us".
+ * Describes what this website actually does (checked against the built site, 25 Dec 2026): no analytics, ads or
+ * cookies; forms go to JotForm only when sent; nothing from YouTube until play (previews are served locally);
+ * everything else comes from this site; three small notes in browser storage (ilysia-intro, ilysia-gview, ilysia-torn —
+ * grep the scripts for sessionStorage/localStorage when this changes). The notes are index cards in a keepsake box
+ * (images of a 3D render, public/privacy + data/notebox.json); the map can be tried out (Browse / Send / Play / Click).
+ * Map, box, contents: scripts/privacy.ts. The artist should review this text; update it whenever the data flows change.
+ */
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import NB from '../data/notebox.json';
+const UPDATED = '25 December 2026';
+/** the three notes the site keeps in your browser (keep in step with the scripts and the table below) */
+const NOTES = [
+  { key: 'ilysia-intro', what: 'That you have already seen the opening animation', long: 'Until you close the tab' },
+  { key: 'ilysia-gview', what: 'Whether you like the Gallery as a fly‑through or on the light table', long: 'Until you clear this site’s data' },
+  { key: 'ilysia-torn', what: 'Which ticket you tore on the Performances page, so that evening’s page opens with it torn', long: 'Deleted as soon as that page opens (or when you close the tab)' },
+];
+const ACTIONS = [
+  { id: 'site', label: 'Browse', say: 'Always: the pages, pictures, songs and fonts come to you from this website.' },
+  { id: 'forms', label: 'Send a form', say: 'Only when you press Send: what you wrote goes to JotForm, and on to Ilysia.' },
+  { id: 'videos', label: 'Press play', say: 'Only when you press Play: YouTube’s player loads, for the video you chose.' },
+  { id: 'links', label: 'Click a link', say: 'Only when you click: that site opens, under its own privacy policy.' },
+];
+const mail = site.email.toLowerCase();
+const sections = [
+  { id: 'forms', title: 'Forms' },
+  { id: 'videos', title: 'Videos' },
+  { id: 'links', title: 'Music & links' },
+  { id: 'site', title: 'This website' },
+  { id: 'browser', title: 'In your browser' },
+  { id: 'questions', title: 'Your questions' },
+  { id: 'changes', title: 'Changes' },
+];
+const ICON: Record<string, string> = {
+  forms: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  videos: 'M4 6h16v12H4zM10 9.5v5l4.5-2.5z',
+  links: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  site: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z',
+  browser: 'M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01',
+  questions: 'M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.1v.4M12 17.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  changes: 'M12 7v5l3 2M12 3a9 9 0 1 0 9 9',
+};
+---
+<Base title="Privacy · Ilysia Pierce" description="How this website handles your information, in plain words: no tracking, forms through JotForm, nothing from YouTube until you press play.">
+  <!-- ============================================================ hero + the map -->
+  <section class="pv-hero" data-pv-map-root>
+    <div class="container">
+      <div class="pv-head">
+        <span class="eyebrow" data-hero-in>Privacy</span>
+        <h1 class="display pv-title" data-hero-split>What stays <em>between us</em></h1>
+        <p class="lede" data-hero-in>How this website handles your information, in plain words. Below is the whole picture: every place your information can go, and when.</p>
+        <p class="pv-date" data-hero-in>Last updated {UPDATED}</p>
+      </div>
+
+      <figure class="map" data-map data-hero-in aria-labelledby="map-cap">
+        <svg class="map-lines" data-map-lines aria-hidden="true"></svg>
+        <div class="you" data-map-you>
+          <span class="you-k">You</span>
+          <span class="you-t">and your browser</span>
+          <!-- the notes in your browser, as index cards in a keepsake box: point at a tab to lift its card -->
+          <div class="nbox" data-nbox style={`--bw:${NB.w};--bh:${NB.h}`}>
+            <img class="nb-img is-on" data-nb-img="rest" src="/privacy/box-rest.webp" alt="" width={NB.w} height={NB.h} decoding="async" />
+            {NOTES.map((_, i) => <img class="nb-img" data-nb-img={i} src={`/privacy/box-${i}.webp`} alt="" width={NB.w} height={NB.h} decoding="async" loading="lazy" />)}
+            {NOTES.map((n, i) => (
+              <span class="nb-tab" data-nb-tab={i} data-quads={JSON.stringify([NB.states['box-rest'][i], NB.states[`box-${i}`][i]])} aria-hidden="true"><code>{n.key}</code></span>
+            ))}
+            {/* fixed hotspots (the labels move with their cards, the hotspots don't, so a lifted card stays lifted) */}
+            {NOTES.map((n, i) => <button class="nb-hot" type="button" data-nb-hot={i} aria-label={n.key} aria-describedby={`nb-what-${i}`} aria-pressed="false" data-cursor="link"></button>)}
+          </div>
+          <p class="nb-cap" data-nb-cap><span class="nb-k" data-nb-k>Three small notes</span><span data-nb-what>kept on your device, never sent anywhere. Point at a card.</span></p>
+          {NOTES.map((n, i) => <span class="visually-hidden" id={`nb-what-${i}`}>{n.what}. {n.long}.</span>)}
+        </div>
+        <ul class="dests">
+          <li class="dest" data-dest="site"><a href="#site"><span class="d-when">Always</span><span class="d-name">This website</span><span class="d-what">Pages, pictures, songs, fonts and video previews</span></a></li>
+          <li class="dest" data-dest="forms"><a href="#forms"><span class="d-when">Only when you press Send</span><span class="d-name">JotForm <span aria-hidden="true">→</span> Ilysia</span><span class="d-what">What you write in the contact or CD form</span></a></li>
+          <li class="dest" data-dest="videos"><a href="#videos"><span class="d-when">Only when you press Play</span><span class="d-name">YouTube</span><span class="d-what">The video you chose to watch</span></a></li>
+          <li class="dest" data-dest="links"><a href="#links"><span class="d-when">Only when you click</span><span class="d-name">Other sites</span><span class="d-what">Spotify, Apple Music, Instagram, Maps and the like</span></a></li>
+        </ul>
+        <div class="never">
+          <span class="never-k">Never</span>
+          <ul><li>Analytics</li><li>Advertising</li><li>Tracking cookies</li></ul>
+        </div>
+        <div class="try" data-try>
+          <span class="try-k">See what happens when you…</span>
+          <div class="try-btns">
+            {ACTIONS.map((a) => <button class="try-btn" type="button" data-try-act={a.id} data-say={a.say} aria-pressed="false" data-cursor="link">{a.label}</button>)}
+          </div>
+          <p class="try-say" data-try-say aria-live="polite">Press one to watch where your information goes.</p>
+        </div>
+        <span class="token" data-token aria-hidden="true"></span>
+        <figcaption id="map-cap" class="visually-hidden">Where your information can go: this website always; JotForm, then Ilysia, only when you send a form; YouTube only when you press play on a video; other sites only when you click a link to them. Never to analytics, advertising or tracking cookies. Three small notes are kept in your browser, on your device.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ in short -->
+  <section class="pv-short" aria-labelledby="short-title">
+    <div class="container">
+      <h2 id="short-title" class="visually-hidden">In short</h2>
+      <ul class="cards">
+        <li class="card" data-reveal><span class="c-k">01</span><h3>No tracking</h3><p>This site uses no analytics, no advertising and no tracking cookies.</p></li>
+        <li class="card" data-reveal><span class="c-k">02</span><h3>Your messages go to Ilysia</h3><p>The forms are sent through JotForm, and only when you press send.</p></li>
+        <li class="card" data-reveal><span class="c-k">03</span><h3>Nothing from YouTube until you press play</h3><p>Video previews are served from this website.</p></li>
+        <li class="card" data-reveal><span class="c-k">04</span><h3>Three small notes, on your device</h3><p>A few small things are remembered in your browser and never sent anywhere.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================================================ the details -->
+  <section class="pv-body">
+    <div class="container pv-grid">
+      <nav class="toc" aria-label="On this page" data-toc>
+        <span class="toc-k">On this page</span>
+        <ol>
+          {sections.map((s, i) => <li><a href={`#${s.id}`} data-toc-link={s.id}><span>{String(i + 1).padStart(2, '0')}</span>{s.title}</a></li>)}
+        </ol>
+        <span class="toc-bar" aria-hidden="true"><i data-toc-bar></i></span>
+      </nav>
+
+      <div class="pv-text">
+        <article class="pv-sec" id="forms" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.forms} /></svg></span><h2 class="h3">Forms</h2></header>
+          <p class="sec-short">What you write in a form goes to JotForm and on to Ilysia, and only when you send it.</p>
+          <p>There are two forms on this site: the letter on the <a class="link-underline" href="/contact/">Contact</a> page and the reservation card on <a class="link-underline" href="/buy/">Get the CD</a>. When you press <em>Seal &amp; send</em> or <em>Reserve my copy</em>, the details you entered (your name, email address, phone number, the topics you chose and your notes) are sent to JotForm, the form service Ilysia uses, and delivered to her so she can reply to you or arrange your CD. Nothing is sent while you are typing.</p>
+          <p>JotForm handles that information under <a class="link-underline" href="https://www.jotform.com/privacy/" target="_blank" rel="noopener">its own privacy policy ↗</a>. The links to the “classic” forms open the same forms on JotForm’s own site.</p>
+          <p>If a form can’t be sent, the button to send it by email opens your own email app with your message filled in. Nothing goes anywhere unless you send it from there.</p>
+        </article>
+
+        <article class="pv-sec" id="videos" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.videos} /></svg></span><h2 class="h3">Videos</h2></header>
+          <p class="sec-short">Nothing is loaded from YouTube until you press play on a video.</p>
+          <p>Some pages show videos that are hosted on YouTube. Their preview pictures are served from this website. The YouTube player itself is loaded only when you press play, in YouTube’s privacy‑enhanced mode (youtube‑nocookie.com). From then on, YouTube may collect information under <a class="link-underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google’s privacy policy ↗</a>.</p>
+        </article>
+
+        <article class="pv-sec" id="links" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.links} /></svg></span><h2 class="h3">Music &amp; links</h2></header>
+          <p class="sec-short">The songs play from this website; links to other sites open those sites.</p>
+          <p>The songs in the site’s player are streamed from this website, and the music levels that make the visuals move are worked out in your browser, as are the notes of the piano in the house on the home page. Links to Spotify, Apple Music, Pandora, YouTube, Deezer, Amazon Music, SoundCloud, Instagram, Facebook, Google Maps and other sites open those sites, which have their own privacy policies.</p>
+        </article>
+
+        <article class="pv-sec" id="site" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.site} /></svg></span><h2 class="h3">This website</h2></header>
+          <p class="sec-short">Everything you see and hear comes from this website itself.</p>
+          <p>Pages, pictures, songs, videos’ preview pictures, fonts and scripts are all delivered by this website. It does not use font services, script libraries or content networks run by other companies.</p>
+          <p>Like any website, the server that delivers these pages may keep standard technical logs, such as the IP address, the type of browser and the pages requested, for security and maintenance.</p>
+        </article>
+
+        <article class="pv-sec" id="browser" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.browser} /></svg></span><h2 class="h3">In your browser</h2></header>
+          <p class="sec-short">No cookies. Three small notes, kept on your device and never sent anywhere.</p>
+          <div class="tbl" role="table" aria-label="What the site keeps in your browser">
+            <div class="tr th" role="row"><span role="columnheader">Name</span><span role="columnheader">What it remembers</span><span role="columnheader">How long</span></div>
+            {NOTES.map((n) => <div class="tr" role="row"><span role="cell"><code>{n.key}</code></span><span role="cell">{n.what}</span><span role="cell">{n.long}</span></div>)}
+          </div>
+          <p>The site also checks what your browser can do (for example graphics, or a “reduce motion” setting) to choose lighter animations. That check happens in your browser and isn’t stored or sent.</p>
+        </article>
+
+        <article class="pv-sec" id="questions" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.questions} /></svg></span><h2 class="h3">Your questions</h2></header>
+          <p class="sec-short">Ask Ilysia directly.</p>
+          <p>To ask about, update or delete information you have sent, email <a class="link-underline" href={`mailto:${mail}`}>{site.email}</a>.</p>
+        </article>
+
+        <article class="pv-sec" id="changes" data-sec>
+          <header><span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICON.changes} /></svg></span><h2 class="h3">Changes</h2></header>
+          <p class="sec-short">If the site changes how it handles information, this page changes with it.</p>
+          <p>Last updated {UPDATED}.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ============================================================ hero + map */
+  .pv-hero {
+    position: relative; overflow: clip; padding: 150px 0 clamp(60px, 7vw, 100px);
+    background:
+      radial-gradient(50% 60% at 85% 20%, rgb(var(--accent-2-rgb) / 0.14), transparent 70%),
+      radial-gradient(50% 60% at 0% 90%, rgb(var(--accent-rgb) / 0.1), transparent 70%),
+      var(--bg);
+  }
+  .pv-head { max-width: 52rem; }
+  .pv-title { margin-top: 24px; font-size: clamp(3.2rem, 8vw, 8.4rem); }
+  .pv-head .lede { margin-top: 28px; max-width: 38rem; }
+  .pv-date { margin-top: 18px; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); }
+
+  .map {
+    position: relative; margin: clamp(44px, 5vw, 72px) 0 0; padding: clamp(28px, 4vw, 56px);
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); grid-template-areas: 'you dests' 'never dests';
+    gap: clamp(24px, 3vw, 40px) clamp(80px, 12vw, 200px); align-items: center;
+    border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 50px 90px -60px rgb(42 34 64 / 0.35);
+  }
+  .map-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .map-lines :global(path) { fill: none; stroke: rgb(var(--accent-2-rgb) / 0.45); stroke-width: 1.6; stroke-dasharray: 5 6; transition: stroke 0.3s, stroke-width 0.3s; }
+  .map-lines :global(path.is-hot) { stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: none; }
+  .map-lines :global(circle) { fill: var(--accent-2); }
+
+  .you { grid-area: you; position: relative; z-index: 1; display: grid; gap: 2px; }
+  .you-k { font-family: var(--serif); font-size: clamp(2.2rem, 3.4vw, 3.2rem); line-height: 1; }
+  .you-t { color: var(--text-dim); font-size: 0.95rem; }
+
+  /* the keepsake box: four photographs of a 3D model (no card lifted, or one of them), labels laid on the tabs */
+  .nbox { position: relative; width: min(100%, 440px); aspect-ratio: var(--bw) / var(--bh); margin: 4px 0 0 -4%; }
+  .nb-img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.28s ease; pointer-events: none; }
+  .nb-img.is-on { opacity: 1; }
+  .nb-tab {
+    position: absolute; left: 0; top: 0; width: 120px; height: 30px; transform-origin: 0 0;
+    display: grid; place-items: center; pointer-events: none;
+    transition: transform 0.28s var(--ease-out);
+  }
+  .nb-hot { position: absolute; border: 0; padding: 0; background: none; border-radius: 6px; outline: none; cursor: pointer; }
+  .nb-hot:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .nb-tab code { font: 600 13px/1 ui-monospace, 'DejaVu Sans Mono', Menlo, monospace; letter-spacing: -0.02em; white-space: nowrap; }
+  .nb-tab[data-nb-tab='0'] code { color: #b9466f; }
+  .nb-tab[data-nb-tab='1'] code { color: #6a58a8; }
+  .nb-tab[data-nb-tab='2'] code { color: #a8650f; }
+  .nb-cap { display: grid; gap: 2px; min-height: 4.4em; margin-top: 2px; font-size: 0.86rem; color: var(--text-dim); max-width: 26rem; }
+  .nb-k { font: 600 0.74rem/1.3 ui-monospace, Menlo, monospace; color: var(--accent); }
+
+  /* try it: a little token runs along the line to where the information goes */
+  .try { grid-column: 1 / -1; position: relative; z-index: 1; display: grid; gap: 12px; padding-top: clamp(18px, 2.4vw, 28px); border-top: 1px solid var(--line); }
+  .try-k { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
+  .try-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .try-btn { height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 0.88rem; color: var(--text); cursor: pointer; transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
+  .try-btn:hover { border-color: rgb(var(--accent-rgb) / 0.5); }
+  .try-btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .try-say { min-height: 1.5em; font-family: var(--serif); font-size: clamp(1.15rem, 1.5vw, 1.4rem); color: var(--text); }
+  .token {
+    position: absolute; left: 0; top: 0; z-index: 2; width: 34px; height: 34px; margin: -17px 0 0 -17px; display: grid; place-items: center;
+    border-radius: 50%; background: #fff; color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent), 0 8px 16px -6px rgb(var(--accent-rgb) / 0.6);
+    opacity: 0; pointer-events: none; will-change: transform;
+  }
+  .token :global(svg) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .dest.is-live a { transform: translateX(6px); box-shadow: 0 0 0 1.5px var(--accent), 0 16px 30px -20px rgb(var(--accent-rgb) / 0.6); background: #fff; }
+  .dest.is-land a { animation: land 0.6s var(--ease-out); }
+  @keyframes land { 30% { transform: translateX(14px) scale(1.02); } }
+
+  .dests { grid-area: dests; position: relative; z-index: 1; display: grid; gap: 14px; }
+  .dest a {
+    display: grid; gap: 3px; padding: 16px 20px; border-radius: 14px; background: var(--bg);
+    box-shadow: 0 0 0 1px var(--line); transition: box-shadow 0.3s, transform 0.4s var(--ease-out), background-color 0.3s;
+  }
+  .dest a:hover, .dest a:focus-visible, .dest.is-hot a { transform: translateX(6px); box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / 0.5), 0 16px 30px -20px rgb(var(--accent-rgb) / 0.5); background: #fff; outline: none; }
+  .d-when { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  .d-name { font-family: var(--serif); font-size: clamp(1.4rem, 1.9vw, 1.8rem); line-height: 1.1; }
+  .d-what { font-size: 0.86rem; color: var(--text-dim); }
+
+  .never { grid-area: never; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .never-k { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
+  .never ul { display: flex; flex-wrap: wrap; gap: 8px; }
+  .never li { position: relative; padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; color: var(--text-faint); box-shadow: inset 0 0 0 1px var(--line); }
+  .never li::after { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 1.5px; background: var(--accent); transform: rotate(-8deg); }
+
+  /* ============================================================ in short */
+  .pv-short { padding: clamp(50px, 6vw, 90px) 0; border-top: 1px solid var(--line); background: var(--bg-2); }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 2vw, 28px); }
+  .card { padding: 26px 24px 28px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .c-k { font-family: var(--serif); font-size: 1.6rem; color: var(--accent); }
+  .card h3 { margin-top: 10px; font-family: var(--serif); font-weight: 400; font-size: 1.45rem; line-height: 1.12; }
+  .card p { margin-top: 10px; font-size: 0.94rem; color: var(--text-dim); }
+
+  /* ============================================================ details */
+  .pv-body { padding: clamp(70px, 9vw, 140px) 0 clamp(90px, 11vw, 160px); }
+  .pv-grid { display: grid; grid-template-columns: minmax(200px, 3fr) minmax(0, 8fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
+  .toc { position: sticky; top: 120px; display: grid; gap: 14px; }
+  .toc-k { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .toc ol { display: grid; gap: 2px; }
+  .toc a { display: flex; gap: 12px; padding: 7px 0; color: var(--text-faint); transition: color 0.3s; }
+  .toc a span { font-size: 0.74rem; font-variant-numeric: tabular-nums; padding-top: 3px; }
+  .toc a:hover, .toc a.is-on { color: var(--text); }
+  .toc a.is-on span { color: var(--accent); }
+  .toc-bar { position: relative; display: block; height: 2px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .toc-bar i { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+
+  .pv-text { display: grid; gap: clamp(44px, 5vw, 70px); max-width: 46rem; }
+  .pv-sec { scroll-margin-top: 110px; }
+  .pv-sec header { display: flex; align-items: center; gap: 16px; }
+  .sec-ico { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50%; background: rgb(var(--accent-rgb) / 0.08); color: var(--accent); }
+  .sec-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .sec-short { margin-top: 18px; font-family: var(--serif); font-size: clamp(1.35rem, 1.9vw, 1.7rem); line-height: 1.25; color: var(--text); }
+  .pv-sec p:not(.sec-short) { margin-top: 14px; color: var(--text-dim); line-height: 1.75; }
+  .pv-sec code { font-size: 0.86em; padding: 1px 6px; border-radius: 5px; background: #fff6d8; color: #6b4a1a; }
+
+  .tbl { margin-top: 18px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+  .tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.4fr); gap: 16px; padding: 14px 18px; font-size: 0.92rem; color: var(--text-dim); border-top: 1px solid var(--line); background: #fff; }
+  .tr.th { border-top: 0; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); background: var(--bg); }
+
+  @media (max-width: 1000px) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .map { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'you' 'dests' 'never'; gap: 22px; }
+    .nbox { margin-left: auto; margin-right: auto; }
+    .map-lines { display: none; }
+    .dests { padding-left: 22px; border-left: 2px dashed rgb(var(--accent-2-rgb) / 0.4); margin-left: 18px; }
+    .pv-grid { grid-template-columns: minmax(0, 1fr); }
+    .toc { position: static; }
+    .toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .tr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .tr.th { display: none; }
+  }
+</style>

@@ -1,0 +1,240 @@
+---
+/**
+ * The persistent music player (kept across pages with transition:persist; behaviour in scripts/player.ts).
+ * Minimised: the album sleeve with the record peeking out (it spins while a song plays, a ring shows how far
+ * along it is). Open: a pocket record player — the record turns with the cover as its label, the tonearm
+ * follows the song's position, a glow behind it breathes with the music; title, a waveform to seek, previous /
+ * play / next; "On this record" lists the songs hosted here and where to hear the whole album.
+ */
+import { getImage } from 'astro:assets';
+import cover from '../assets/photos/blessed-cover.jpg';
+import { tracks, streaming, fmtTime } from '../data/site';
+const thumb = await getImage({ src: cover, width: 160, format: 'webp' });
+const art = await getImage({ src: cover, width: 512, format: 'jpg' });
+const payload = JSON.stringify({ tracks, cover: thumb.src, art: art.src });
+---
+<div class="player" data-player data-payload={payload} transition:persist="player" role="region" aria-label="Music player">
+  <audio data-audio preload="none"></audio>
+
+  <!-- minimised: the sleeve, with the record peeking out -->
+  <button class="launch" type="button" data-player-launch data-cursor="link">
+    <span class="sleeve" aria-hidden="true">
+      <span class="disc"><img src={thumb.src} width="160" height="160" alt="" /></span>
+      <img class="cov" src={thumb.src} width="160" height="160" alt="" />
+    </span>
+    <span class="l-txt"><small data-l-k>Listen to</small><em data-l-t>Blessed</em></span>
+    <svg class="l-ring" viewBox="0 0 22 22" aria-hidden="true"><circle class="bg" cx="11" cy="11" r="9" /><circle class="fg" cx="11" cy="11" r="9" pathLength="100" data-l-ring /></svg>
+  </button>
+
+  <!-- open: a pocket record player -->
+  <div class="deck" data-deck>
+    <div class="rec" aria-hidden="true">
+      <span class="glow" data-p-glow></span>
+      <span class="vinyl"><img src={thumb.src} width="160" height="160" alt="" /></span>
+      <svg class="arm" viewBox="0 0 40 80" data-p-arm>
+        <circle class="arm-base" cx="30" cy="10" r="7" />
+        <path class="arm-rod" d="M30 10 L26 54 L18 68" />
+        <rect class="arm-head" x="12" y="64" width="10" height="7" rx="1.5" transform="rotate(28 17 67)" />
+        <circle class="arm-pin" cx="30" cy="10" r="2.6" />
+      </svg>
+    </div>
+
+    <div class="info">
+      <p class="t-wrap"><span class="title" data-p-title aria-live="polite">—</span></p>
+      <p class="sub">
+        <span class="artist">Ilysia Pierce · <em>Blessed</em></span>
+        <span class="ptime"><span data-p-time>0:00</span><span class="dur"> / <span data-p-dur>0:00</span></span></span>
+      </p>
+      <div class="pwave" data-p-wave role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="w-dim" data-w-dim></span>
+        <span class="w-lit" data-w-lit></span>
+        <span class="w-tip" data-w-tip aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="ctrls">
+      <button class="ctl" type="button" data-p-prev aria-label="Previous track">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6.5v11l-8-5.5zM5.5 6H8v12H5.5z" /></svg>
+      </button>
+      <button class="ctl main" type="button" data-p-toggle aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+      </button>
+      <button class="ctl" type="button" data-p-next aria-label="Next track">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l8-5.5zM16 6h2.5v12H16z" /></svg>
+      </button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab" type="button" data-p-queue aria-expanded="false" aria-controls="player-queue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12v2H4zM4 11h12v2H4zM4 16h8v2H4zM18 13v-7h3v2h-1.5v7.5A2.5 2.5 0 1 1 18 13z" /></svg>
+        <span>On this record</span>
+      </button>
+      <button class="tab" type="button" data-p-close aria-label="Minimise player">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v2H6z" /></svg>
+      </button>
+    </div>
+
+    <div class="queue" id="player-queue" data-p-queuebox hidden>
+      <p class="q-k">On this record</p>
+      <ol class="q-list">
+        {tracks.map((t, n) => (
+          <li><button type="button" class="q-row" data-p-pick={t.id}><span class="q-n">{n + 1}</span><span class="q-t">{t.title}</span><span class="q-d">{fmtTime(t.duration)}</span></button></li>
+        ))}
+      </ol>
+      <p class="q-k">The whole album</p>
+      <div class="q-links">
+        {streaming.map((s) => <a href={s.url} target="_blank" rel="noopener">{s.name}</a>)}
+      </div>
+      <a class="q-album" href="/album/">Open the album page →</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .player {
+    --ink: #f6efe6; --gold: #f2b35c; --deck: #1f2262; --deck-2: #2c2770;
+    position: fixed; z-index: 850; right: var(--pad); bottom: 22px; font-size: 0.85rem; color: var(--ink);
+  }
+
+  /* ---------------------------------------------- minimised: the sleeve */
+  .launch {
+    position: relative; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 18px 0 8px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--deck-2), var(--deck)); border: 1px solid rgb(242 179 92 / 0.4);
+    box-shadow: 0 22px 46px -20px rgb(20 18 60 / 0.6); transition: translate 0.6s var(--ease-out), border-color 0.4s;
+  }
+  .launch:hover { translate: 0 -3px; border-color: var(--gold); }
+  .sleeve { position: relative; width: 62px; height: 40px; }
+  .cov { position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 4px; object-fit: cover; box-shadow: 2px 0 6px rgb(0 0 0 / 0.45); }
+  .disc {
+    position: absolute; left: 14px; top: 1px; width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle, transparent 0 31%, #0d0c18 32%, #1b1a2a 48%, #0d0c18 50%, #1f1e30 66%, #0b0a16 68%, #18172a 100%);
+    display: grid; place-items: center; transition: translate 0.6s var(--ease-out);
+    animation: spin 1.8s linear infinite; animation-play-state: paused;
+  }
+  .disc img { width: 40%; height: 40%; border-radius: 50%; object-fit: cover; }
+  .launch:hover .disc, .player:global(.is-playing) .disc { translate: 8px 0; }
+  .player:global(.is-playing) .disc { animation-play-state: running; }
+  .l-txt { display: grid; line-height: 1.1; text-align: left; }
+  .l-txt small { font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(246 239 230 / 0.66); }
+  .l-txt em { max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-size: 1.2rem; color: var(--gold); }
+  .l-ring { width: 22px; height: 22px; rotate: -90deg; display: none; }
+  .l-ring circle { fill: none; stroke-width: 2; }
+  .l-ring .bg { stroke: rgb(246 239 230 / 0.16); }
+  .l-ring .fg { stroke: var(--gold); stroke-dasharray: 100; stroke-dashoffset: var(--ring, 100); transition: stroke-dashoffset 0.4s linear; }
+  .player:global(.has-track) .l-ring { display: block; }
+  @keyframes spin { to { rotate: 1turn; } }
+
+  /* ---------------------------------------------- open: the deck */
+  .deck {
+    position: relative; display: none; align-items: center; gap: 14px; width: min(480px, calc(100vw - 2 * var(--pad))); padding: 12px 14px 12px 12px;
+    border-radius: 20px; background: linear-gradient(135deg, var(--deck-2), var(--deck) 70%); border: 1px solid rgb(242 179 92 / 0.32);
+    box-shadow: 0 30px 60px -24px rgb(16 14 50 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  .player:global(.is-active) .launch { display: none; }
+  .player:global(.is-active) .deck { display: flex; animation: deck-in 0.6s var(--ease-out); }
+  @keyframes deck-in { from { opacity: 0; translate: 0 18px; scale: 0.96; } }
+
+  .rec { position: relative; flex: none; width: 76px; height: 76px; }
+  .glow { position: absolute; inset: -18px; border-radius: 50%; background: radial-gradient(closest-side, rgb(242 179 92 / 0.55), transparent); opacity: 0; will-change: opacity; pointer-events: none; }
+  .vinyl {
+    position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
+    background: repeating-radial-gradient(circle, #121120 0 1.5px, #1d1c2e 1.5px 3px), #121120;
+    box-shadow: 0 6px 14px -4px rgb(0 0 0 / 0.7), inset 0 0 0 2px #0a0914;
+    animation: spin 1.8s linear infinite; animation-play-state: paused;
+  }
+  .vinyl::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 20%, rgb(255 255 255 / 0.09) 25%, transparent 32% 70%, rgb(255 255 255 / 0.07) 75%, transparent 82%); }
+  .vinyl img { position: relative; z-index: 1; width: 42%; height: 42%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #0a0914; }
+  .player:global(.is-playing) .vinyl { animation-play-state: running; }
+  .arm { position: absolute; z-index: 2; right: -12px; top: -8px; width: 34px; height: 68px; overflow: visible; transform-origin: 75% 12.5%; rotate: var(--arm, -24deg); transition: rotate 0.5s var(--ease-out); }
+  .arm-base { fill: #3a3570; stroke: rgb(242 179 92 / 0.7); stroke-width: 1.2; }
+  .arm-rod { fill: none; stroke: #e7dcc6; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .arm-head { fill: var(--gold); }
+  .arm-pin { fill: var(--gold); }
+
+  .info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .t-wrap { overflow: hidden; white-space: nowrap; font-weight: 500; font-size: 0.92rem; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .title { display: inline-block; padding-right: 24px; }
+  .player:global(.is-long.is-playing) .title { animation: marquee var(--mq-t, 12s) ease-in-out infinite alternate; }
+  @keyframes marquee { 0%, 18% { translate: 0 0; } 82%, 100% { translate: calc(-1 * var(--mq, 0px)) 0; } }
+  .sub { display: flex; justify-content: space-between; gap: 10px; font-size: 0.74rem; color: rgb(246 239 230 / 0.62); }
+  .artist em { font-family: var(--serif); font-size: 1.12em; color: rgb(246 239 230 / 0.82); }
+  .ptime { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pwave { position: relative; height: 26px; margin-top: 4px; cursor: pointer; touch-action: none; border-radius: 4px; }
+  .pwave:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .w-dim, .w-lit { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; pointer-events: none; }
+  .w-dim :global(i), .w-lit :global(i) { flex: 1; min-height: 2px; border-radius: 2px; }
+  .w-dim :global(i) { background: rgb(246 239 230 / 0.2); }
+  .w-lit :global(i) { background: var(--gold); }
+  .w-lit { clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); }
+  .w-tip {
+    position: absolute; bottom: calc(100% + 8px); left: var(--tx, 0); translate: -50% 0; padding: 3px 8px; border-radius: 6px;
+    background: var(--ink); color: var(--deck); font-size: 0.7rem; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  .pwave:global(.is-hover) .w-tip { opacity: 1; }
+  .pwave::after { content: ''; position: absolute; top: 2px; bottom: 2px; left: var(--tx, 0); width: 1px; background: rgb(246 239 230 / 0.7); opacity: 0; transition: opacity 0.2s; }
+  .pwave:global(.is-hover)::after { opacity: 1; }
+
+  .ctrls { display: flex; align-items: center; gap: 2px; }
+  .ctl { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: rgb(246 239 230 / 0.75); transition: color 0.3s, background-color 0.3s; }
+  .ctl:hover { color: var(--ink); background: rgb(246 239 230 / 0.1); }
+  .ctl svg { width: 16px; height: 16px; fill: currentColor; }
+  .ctl.main { width: 46px; height: 46px; background: var(--gold); color: var(--deck); }
+  .ctl.main svg { width: 18px; height: 18px; }
+  .ctl.main:hover { background: #ffd99e; color: var(--deck); }
+  .ctl .i-pause { display: none; }
+  .player:global(.is-playing) .ctl.main .i-play { display: none; }
+  .player:global(.is-playing) .ctl.main .i-pause { display: block; }
+
+  /* small tabs on the deck's top edge */
+  .tabs { position: absolute; right: 14px; bottom: calc(100% - 1px); display: flex; gap: 4px; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 10px 10px 0 0;
+    background: var(--deck-2); border: 1px solid rgb(242 179 92 / 0.32); border-bottom: 0; color: rgb(246 239 230 / 0.75); font-size: 0.72rem; transition: color 0.3s;
+  }
+  .tab:hover, .tab[aria-expanded='true'] { color: var(--gold); }
+  .tab svg { width: 14px; height: 14px; fill: currentColor; }
+
+  /* on this record */
+  .queue {
+    position: absolute; right: 0; bottom: calc(100% + 34px); width: min(340px, calc(100vw - 2 * var(--pad))); padding: 18px 18px 16px; border-radius: 18px;
+    background: linear-gradient(160deg, var(--deck-2), var(--deck)); border: 1px solid rgb(242 179 92 / 0.32); box-shadow: 0 30px 60px -24px rgb(16 14 50 / 0.75);
+    animation: deck-in 0.45s var(--ease-out);
+  }
+  .queue[hidden] { display: none; }
+  .q-k { font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(246 239 230 / 0.55); }
+  .q-k + .q-list, .q-k + .q-links { margin-top: 8px; }
+  .q-list + .q-k { margin-top: 18px; }
+  .q-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: baseline; gap: 10px; width: 100%; padding: 9px 8px; border-radius: 10px; text-align: left; transition: background-color 0.3s; }
+  .q-row:hover { background: rgb(246 239 230 / 0.07); }
+  .q-n { font-size: 0.72rem; color: rgb(246 239 230 / 0.5); font-variant-numeric: tabular-nums; }
+  .q-t { font-family: var(--serif); font-size: 1.1rem; line-height: 1.2; }
+  .q-d { font-size: 0.72rem; color: rgb(246 239 230 / 0.55); font-variant-numeric: tabular-nums; }
+  .q-row:global(.is-current) .q-t { color: var(--gold); }
+  .q-row:global(.is-current) .q-n { color: transparent; background: radial-gradient(circle, var(--gold) 0 3px, transparent 3.5px) 0 50% / 8px 8px no-repeat; }
+  .q-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .q-links a { padding: 5px 11px; border-radius: 999px; border: 1px solid rgb(246 239 230 / 0.18); font-size: 0.74rem; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+  .q-links a::after { content: ' ↗'; color: var(--gold); }
+  .q-links a:hover { background: var(--gold); border-color: var(--gold); color: var(--deck); }
+  .q-links a:hover::after { color: var(--deck); }
+  .q-album { display: inline-block; margin-top: 16px; font-size: 0.82rem; color: var(--gold); }
+  .q-album:hover { color: #ffd99e; }
+
+  @media (max-width: 640px) {
+    .player { right: 12px; bottom: 12px; }
+    .player:global(.is-active) { left: 10px; right: 10px; }
+    .launch { height: 50px; padding: 0 14px 0 6px; gap: 8px; }
+    .l-txt small { display: none; }
+    .l-txt em { font-size: 1.05rem; max-width: 11ch; }
+    .deck { width: 100%; gap: 10px; padding: 10px 10px 14px; }
+    .rec { width: 56px; height: 56px; }
+    .arm { width: 26px; height: 52px; right: -9px; top: -6px; }
+    .sub .artist { display: none; }
+    .sub { justify-content: flex-start; }
+    .ctl[data-p-prev] { display: none; }
+    .pwave { position: absolute; left: 14px; right: 14px; bottom: 3px; height: 12px; margin: 0; }
+    .pwave :global(i) { min-height: 1px; }
+    .tab span { display: none; }
+    .queue { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .disc, .vinyl, .title { animation: none !important; } }
+</style>

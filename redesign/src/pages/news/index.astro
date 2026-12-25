@@ -1,0 +1,282 @@
+---
+/**
+ * News = her scrapbook, "Her story", seen from the outside (the story pages are its pages).
+ * The book opens on arrival onto its contents spread: the left page lists every story with its page number;
+ * pointing at one shows its photograph on the right page (photo corners, date stamp). Opening a story from
+ * here turns a page there instead of opening the cover again (scripts/newsbook.ts + storybook.ts).
+ * Below, "spread out on the table": every story as a polaroid, year by year, dropping onto the table.
+ * Pages are numbered in time order: the oldest story is page 1.
+ */
+import { getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Signature from '../../components/Signature.astro';
+import { posts, parts } from '../../lib/content';
+import { img, hasImg } from '../../lib/assets';
+import { splitTitle } from '../../lib/story';
+import { socials, tracks } from '../../data/site';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const curly = (s: string) => s.replace(/"([^"]+)"/g, '“$1”').replace(/'/g, '’');
+const chrono = [...posts].reverse();
+const total = chrono.length;
+const items = await Promise.all(chrono.map(async (p, k) => {
+  const d = parts(p.date)!;
+  const t = splitTitle(p.title);
+  const has = hasImg(p.image);
+  return {
+    slug: p.slug, no: k + 1, d, kicker: t.kicker ? curly(t.kicker) : null, main: curly(t.main),
+    big: has ? (await getImage({ src: img(p.image!), width: 640, format: 'webp', quality: 74 })).src : null,
+    small: has ? (await getImage({ src: img(p.image!), width: 360, format: 'webp', quality: 70 })).src : null,
+    video: p.html.includes('data-youtube'),
+  };
+}));
+const latest = items[items.length - 1];
+const years = [...new Set(items.map((i) => i.d.y))];
+const instagram = socials.find((s) => s.name === 'Instagram');
+// a loose, hand-placed look for the polaroids
+const ROT = [-4, 3, -2.5, 5, -3.5, 2, -5, 4];
+const DY = [0, 22, -8, 14, -14, 8, 26, -4];
+---
+<Base title="News · Ilysia Pierce" description="Performances, releases and stories from singer and cantor Ilysia Pierce.">
+  <!-- ============================================================ the book, open at its contents -->
+  <section class="nb" data-newsbook aria-labelledby="nb-title">
+    <div class="container nb-head">
+      <div>
+        <span class="eyebrow" data-hero-in>News · Her story</span>
+        <h1 id="nb-title" class="nb-title" data-hero-split>Her story, <em>page by page</em></h1>
+      </div>
+      <p class="nb-lede" data-hero-in>{total} pages, from the album launch in {items[0].d.y} to the stage today. Point at a page to see it; open it to read.</p>
+    </div>
+
+    <div class="book-wrap">
+      <div class="book" data-book>
+        <div class="half left" data-half-left>
+          <div class="page">
+            <div class="pg-top"><span>Contents</span><span>{items[0].d.y} – {latest.d.y}</span></div>
+            <ol class="toc">
+              {items.map((it) => (
+                <li>
+                  <a class:list={['toc-row', { 'is-on': it.no === latest.no }]} href={`/news/${it.slug}/`} data-toc={it.no - 1} data-y={it.d.y} data-cursor="link">
+                    <span class="n">{pad(it.no)}</span>
+                    {it.small && <img class="toc-thumb" src={it.small} alt="" loading="lazy" decoding="async" />}
+                    <span class="t">{it.main}</span>
+                    <span class="dots" aria-hidden="true"></span>
+                    <span class="d">{it.d.mon} {it.d.y}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <div class="half right" data-half-right>
+          <div class="page" aria-hidden="true">
+            <div class="pg-top"><span>Page <b data-pv-no>{pad(latest.no)}</b> of {pad(total)}</span><span data-pv-y>{latest.d.y}</span></div>
+            <div class="pv">
+              {items.map((it) => (
+                <figure class:list={['pv-item', { 'is-on': it.no === latest.no }]} data-pv={it.no - 1}>
+                  <span class="stamp"><span>{it.d.d} {it.d.mon} {it.d.y}</span></span>
+                  <span class="snap">
+                    {it.big && <img src={it.big} alt="" loading={it.no === latest.no ? 'eager' : 'lazy'} decoding="async" />}
+                    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+                    {it.video && <span class="sticker">▶ Video</span>}
+                  </span>
+                  <figcaption><span class="pv-k">{it.kicker ?? 'Her story'}</span><span class="pv-t">{it.main}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+            <a class="pv-go" href={`/news/${latest.slug}/`} data-pv-go tabindex="-1">Open page <span data-pv-go-no>{latest.no}</span> →</a>
+          </div>
+        </div>
+        <span class="ribbon" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <template data-tpl-cover>
+      <div class="half right cover">
+        <span class="cover-frame"></span>
+        <span class="cover-k">Her story</span>
+        <Signature class="cover-sig" />
+        <span class="cover-t">in light</span>
+        <span class="cover-no">{total} pages</span>
+      </div>
+    </template>
+  </section>
+
+  <!-- ============================================================ spread out on the table -->
+  <section class="table" aria-labelledby="table-title">
+    <div class="container">
+      <div class="tb-head">
+        <span class="eyebrow" data-reveal>Spread out on the table</span>
+        <h2 id="table-title" class="h2" data-split>Year by <em>year</em></h2>
+      </div>
+      {years.map((y) => (
+        <div class="yr" data-yr>
+          <h3 class="yr-label"><span>{y}</span></h3>
+          <ul class="pols">
+            {items.filter((i) => i.d.y === y).map((it) => (
+              <li style={`--r:${ROT[it.no % ROT.length]}deg; --dy:${DY[it.no % DY.length]}px`}>
+                <a class="pol" href={`/news/${it.slug}/`} data-pol data-cursor-label="Open">
+                  <span class="tape" aria-hidden="true"></span>
+                  <span class="pol-img">
+                    {it.small && <img src={it.small} alt="" loading="lazy" decoding="async" />}
+                    {it.video && <span class="sticker">▶ Video</span>}
+                  </span>
+                  <span class="pol-cap">{it.main}</span>
+                  <span class="pol-d">Page {it.no} · {it.d.month} {it.d.d}, {it.d.y}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="nb-end" aria-labelledby="end-title">
+    <div class="container end-in">
+      <p class="eyebrow" data-reveal>To be continued</p>
+      <h2 id="end-title" class="h2" data-split>The next page is still being <em>written</em></h2>
+      <div class="end-cta" data-reveal>
+        {instagram && <a class="btn btn-gold" href={instagram.url} target="_blank" rel="noopener" data-cursor="link">Follow on Instagram ↗</a>}
+        <button class="btn btn-ghost" type="button" data-play={tracks[0].id} data-cursor="link">Listen to <em>Blessed</em></button>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ================================================================ the book */
+  .nb { position: relative; padding: clamp(104px, 12vh, 128px) 0 clamp(70px, 9vw, 120px); background: radial-gradient(55% 60% at 15% 20%, rgb(var(--accent-rgb) / 0.08), transparent 70%), radial-gradient(50% 60% at 88% 30%, rgb(var(--accent-2-rgb) / 0.1), transparent 70%), var(--bg); }
+  .nb-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 40px; }
+  .nb-title { margin-top: 14px; font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 5.2vw, 4.8rem); line-height: 0.95; letter-spacing: -0.03em; }
+  .nb-title :global(em), .nb-title em { font-style: italic; color: var(--accent); padding-right: 0.06em; }
+  .nb-lede { max-width: 30rem; color: var(--text-dim); }
+  .book-wrap { padding: clamp(22px, 3vh, 36px) var(--pad) 0; }
+  .book {
+    --cloth: #8c2d52; --paper: #fffaf1; --ink: #3a2c3a;
+    position: relative; width: min(1180px, 100%); margin-inline: auto; display: grid; grid-template-columns: 1fr;
+    border-radius: 12px; box-shadow: 0 46px 70px -36px rgb(60 30 50 / 0.42), 0 10px 24px -12px rgb(60 30 50 / 0.2);
+  }
+  html.js-motion .book:not(.is-set) { visibility: hidden; animation: nb-show 0s linear 3s forwards; }
+  @keyframes nb-show { to { visibility: visible; } }
+  .half { position: relative; padding: 12px; background: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 5px), linear-gradient(160deg, #9c3762, var(--cloth) 55%, #74223f); border-radius: 12px; }
+  .page { position: relative; height: 100%; overflow: hidden; color: var(--ink); background: radial-gradient(130% 90% at 50% 40%, #fffdf9, var(--paper) 55%, #f6ecdc); }
+  .half.left .page { padding: 26px 20px 22px; display: flex; flex-direction: column; }
+  .half.right { display: none; }
+  @media (min-width: 900px) {
+    .book { grid-template-columns: 1fr 1fr; height: clamp(520px, calc(100svh - 300px), 640px); }   /* clear of the minimised player */
+    .half.left { border-radius: 12px 0 0 12px; padding: 14px 0 14px 14px; }
+    .half.right { display: block; border-radius: 0 12px 12px 0; padding: 14px 14px 14px 0; }
+    .half.left .page {
+      padding: 34px 40px 30px;
+      background: linear-gradient(to left, rgb(90 55 30 / 0.16), rgb(90 55 30 / 0.04) 5%, transparent 11%), radial-gradient(130% 90% at 50% 40%, #fffdf9, var(--paper) 55%, #f6ecdc);
+      box-shadow: -1px 1px 0 #efe5d5, -2px 2px 0 #fbf4e8, -3px 3px 0 #e7dccb, -4px 4px 0 #f7efe2;
+    }
+    .half.right .page {
+      display: flex; flex-direction: column; padding: 34px 44px 30px 48px;
+      background: linear-gradient(to right, rgb(90 55 30 / 0.18), rgb(90 55 30 / 0.05) 5%, transparent 11%), radial-gradient(130% 90% at 50% 40%, #fffdf9, var(--paper) 55%, #f6ecdc);
+      box-shadow: 1px 1px 0 #efe5d5, 2px 2px 0 #fbf4e8, 3px 3px 0 #e7dccb, 4px 4px 0 #f7efe2;
+    }
+  }
+  .pg-top { display: flex; justify-content: space-between; font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgb(58 44 58 / 0.55); }
+  .pg-top b { font-weight: 600; color: #b9466f; }
+
+  /* contents */
+  .toc { margin-top: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-around; }
+  .toc-row { display: grid; grid-template-columns: 2.4ch minmax(0, auto) minmax(18px, 1fr) auto; align-items: baseline; gap: 12px; padding: 7px 8px; margin-inline: -8px; border-radius: 8px; color: var(--ink); transition: background-color 0.3s, color 0.3s; }
+  .toc-row .n { font-size: 0.72rem; font-variant-numeric: tabular-nums; color: rgb(58 44 58 / 0.5); }
+  .toc-row .t { font-family: var(--serif); font-size: clamp(1.02rem, 1.3vw, 1.2rem); line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .toc-row .dots { border-bottom: 1px dotted rgb(58 44 58 / 0.3); translate: 0 -4px; }
+  .toc-row .d { font-size: 0.74rem; color: rgb(58 44 58 / 0.6); white-space: nowrap; }
+  .toc-row:hover, .toc-row:focus-visible, .toc-row.is-on { background: rgb(185 70 111 / 0.08); }
+  .toc-row.is-on .t, .toc-row:hover .t { color: #8c2d52; }
+  .toc-thumb { display: none; }
+  @media (max-width: 899px) {
+    .toc-row { grid-template-columns: 2.4ch 52px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 2px; align-items: center; padding: 8px; }
+    .toc-thumb { display: block; grid-row: 1 / span 2; grid-column: 2; width: 52px; height: 52px; border-radius: 6px; object-fit: cover; }
+    .toc-row .n { grid-row: 1 / span 2; }
+    .toc-row .t { grid-column: 3; }
+    .toc-row .dots { display: none; }
+    .toc-row .d { grid-column: 3; }
+  }
+
+  /* the right page: the photograph of the page you point at */
+  .pv { position: relative; flex: 1; margin-top: 10px; }
+  .pv-item {
+    position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    opacity: 0; rotate: 2deg; translate: 0 10px; transition: opacity 0.45s, rotate 0.7s var(--ease-out), translate 0.7s var(--ease-out); pointer-events: none;
+  }
+  .pv-item.is-on { opacity: 1; rotate: 0deg; translate: 0 0; }
+  .stamp {
+    position: absolute; left: 0; top: 0; z-index: 2; padding: 3px; border: 2px solid rgb(185 70 111 / 0.8); border-radius: 4px; rotate: -5deg; background: rgb(255 250 241 / 0.6);
+    color: rgb(185 70 111 / 0.9); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .stamp span { display: block; padding: 5px 11px 4px 13px; border: 1px solid rgb(185 70 111 / 0.55); border-radius: 2px; }
+  .snap { position: relative; display: block; padding: 11px; background: #fff; rotate: -2deg; box-shadow: 0 20px 34px -18px rgb(50 25 40 / 0.5), 0 2px 6px rgb(50 25 40 / 0.14); }
+  .snap img { display: block; width: auto; max-width: min(100%, 420px); height: auto; max-height: min(30svh, 290px); object-fit: contain; }
+  .corner { position: absolute; width: 24px; height: 24px; background: #32263a; }
+  .corner.tl { left: 4px; top: 4px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .corner.tr { right: 4px; top: 4px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .corner.bl { left: 4px; bottom: 4px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .corner.br { right: 4px; bottom: 4px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .sticker { position: absolute; right: -10px; top: 18px; padding: 4px 10px; border-radius: 4px; rotate: 6deg; background: #f2b35c; color: #2a2240; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; box-shadow: 0 4px 8px -4px rgb(0 0 0 / 0.4); }
+  .pv-item figcaption { display: grid; justify-items: center; gap: 4px; text-align: center; max-width: 34ch; }
+  .pv-k { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #6c58ad; }
+  .pv-t { font-family: var(--serif); font-size: clamp(1.4rem, 2vw, 1.9rem); line-height: 1.05; color: #2a2240; text-wrap: balance; }
+  .pv-go { align-self: flex-end; font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: #8c2d52; }
+  .pv-go:hover { color: #b9466f; }
+
+  .ribbon {
+    position: absolute; z-index: 3; top: -8px; width: 16px; height: calc(100% + 52px); pointer-events: none; right: 13px;
+    background: linear-gradient(90deg, #a23a62, #cf5c86 50%, #a23a62); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+  }
+  @media (min-width: 900px) { .ribbon { right: auto; left: calc(50% + 30px); } }
+
+  /* the cover and the turning leaf (only while the book opens) */
+  .cover { display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; color: #f3c27a; height: 100%; border-radius: 0 12px 12px 0; padding: 0; }
+  .cover-frame { position: absolute; inset: 22px; border: 1px solid rgb(243 194 122 / 0.6); border-radius: 6px; box-shadow: inset 0 0 0 6px rgb(243 194 122 / 0.12); }
+  .cover-k { font-size: 0.72rem; letter-spacing: 0.34em; text-transform: uppercase; }
+  .cover :global(.cover-sig) { width: min(62%, 300px); height: auto; color: #f3c27a; margin-block: 6px; }
+  .cover-t { font-family: var(--serif); font-style: italic; font-size: 1.6rem; }
+  .cover-no { margin-top: 22px; font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: rgb(243 194 122 / 0.75); }
+  @media (max-width: 899px) { .cover { border-radius: 12px; } }
+  .book :global(.leaf3d) { position: absolute; z-index: 5; top: 0; bottom: 0; left: 50%; width: 50%; transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; }
+  .book :global(.leaf3d.whole) { left: 0; width: 100%; }
+  .book :global(.leaf3d .face) { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; }
+  .book :global(.leaf3d .face.back) { transform: rotateY(180deg); }
+  .book :global(.leaf3d .face > .half) { height: 100%; }
+  .book:global(.is-closed) [data-half-left] { visibility: hidden; }
+
+  /* ================================================================ the table */
+  .table {
+    position: relative; padding-block: clamp(90px, 11vw, 160px);
+    background: radial-gradient(80% 60% at 50% 0%, rgb(var(--accent-2-rgb) / 0.08), transparent 70%), linear-gradient(#f6efe4, #f2e8da);
+    border-top: 1px solid var(--line);
+  }
+  .tb-head .h2 { margin-top: 18px; }
+  .yr { position: relative; margin-top: clamp(56px, 7vw, 96px); }
+  .yr-label { font-family: var(--serif); font-weight: 400; font-size: clamp(4rem, 9vw, 8rem); line-height: 0.8; letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1px rgb(var(--accent-rgb) / 0.45); }
+  .pols { display: flex; flex-wrap: wrap; gap: clamp(26px, 3vw, 44px) clamp(22px, 3vw, 40px); margin-top: -0.3em; padding-left: clamp(0px, 4vw, 70px); }
+  .pols li { width: clamp(200px, 21vw, 260px); translate: 0 var(--dy, 0); }
+  .pol {
+    position: relative; display: block; padding: 11px 11px 16px; background: #fff; rotate: var(--r, 0deg);
+    box-shadow: 0 22px 36px -22px rgb(50 25 40 / 0.55), 0 2px 6px rgb(50 25 40 / 0.12);
+    transition: rotate 0.6s var(--ease-out), translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+  }
+  .pol:hover, .pol:focus-visible { rotate: 0deg; translate: 0 -10px; box-shadow: 0 34px 50px -26px rgb(50 25 40 / 0.55), 0 2px 6px rgb(50 25 40 / 0.12); }
+  .pol-img { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: #2a2240; }
+  .pol-img img { width: 100%; height: 100%; object-fit: cover; }
+  .pol .sticker { right: 8px; top: 8px; }
+  .pol-cap { display: block; margin-top: 12px; font-family: var(--serif); font-size: 1.15rem; line-height: 1.15; color: #2a2240; }
+  .pol-d { display: block; margin-top: 6px; font-size: 0.7rem; letter-spacing: 0.08em; color: rgb(58 44 58 / 0.6); }
+  .tape { position: absolute; z-index: 2; left: 50%; top: -12px; width: 90px; height: 24px; translate: -50% 0; rotate: -3deg; background: rgb(250 236 200 / 0.75); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+  @media (max-width: 620px) { .pols { justify-content: center; padding-left: 0; } .pols li { width: min(78vw, 300px); } }
+
+  /* ================================================================ to be continued */
+  .nb-end { padding-block: clamp(90px, 11vw, 150px); text-align: center; }
+  .end-in { display: grid; justify-items: center; }
+  .nb-end .h2 { margin-top: 16px; max-width: 16ch; }
+  .end-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 34px; }
+  .end-cta em { font-family: var(--serif); font-size: 1.12em; }
+</style>

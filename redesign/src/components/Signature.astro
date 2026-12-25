@@ -1,0 +1,23 @@
+---
+/**
+ * Ilysia's handwritten signature, vectorised from the original logo PNG.
+ * variant="fill"  — solid mark (logo)
+ * variant="draw"  — stroke + fill layers so JS can "write" it (stroke-dashoffset) then fill it in
+ */
+import raw from '../assets/signature.svg?raw';
+
+interface Props { class?: string; variant?: 'fill' | 'draw'; label?: string }
+const { class: cls = '', variant = 'fill', label } = Astro.props;
+const viewBox = raw.match(/viewBox="([^"]+)"/)![1];
+const d = raw.match(/ d="([^"]+)"/)![1];
+---
+<svg class={`signature ${cls}`} viewBox={viewBox} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'} data-signature>
+  {variant === 'draw' ? (
+    <>
+      <path class="sig-fill" d={d} fill-rule="evenodd" />
+      <path class="sig-stroke" d={d} fill-rule="evenodd" pathLength="1" />
+    </>
+  ) : (
+    <path d={d} fill="currentColor" fill-rule="evenodd" />
+  )}
+</svg>

@@ -1,0 +1,90 @@
+---
+/**
+ * A story on the homepage's drying line: its photograph as a fresh print (paper border, glossy face) pegged to the
+ * line with two wooden clothespins (pictures rendered offline: public/home/print*.webp, pin.webp). The print swings
+ * on its pegs (scripts/promo.ts, initLine); the line itself is drawn per row by that script.
+ */
+import { Picture } from 'astro:assets';
+import { img, hasImg } from '../lib/assets';
+import { fmtDate, type Post } from '../lib/content';
+import P3 from '../data/promo3d.json';
+
+interface Props { post: Post; size?: 'lg' | 'md'; eager?: boolean }
+const { post, size = 'md', eager = false } = Astro.props;
+const image = hasImg(post.image) ? img(post.image) : null;
+const W = P3.line.print.window;
+---
+<article class:list={['news-card', size]} data-print>
+  <a href={`/news/${post.slug}/`} class="link" data-cursor-label="Read">
+    <div class="peg-area">
+      <span class="shade" data-shade aria-hidden="true"></span>
+      <div class="hang" data-hang>
+        <div class="print" style={`--par:${P3.line.print.aspect}`}>
+          <div class="photo" style={`left:${W.l}%;top:${W.t}%;width:${W.w}%;height:${W.h}%`}>
+            {image && (
+              <Picture src={image} formats={['webp']} widths={size === 'lg' ? [640, 1000, 1400] : [420, 720]}
+                sizes={size === 'lg' ? '(max-width: 1100px) 92vw, 40vw' : '(max-width: 640px) 92vw, (max-width: 1100px) 46vw, 28vw'} alt=""
+                loading={eager ? 'eager' : 'lazy'} />
+            )}
+            <span class="gloss" aria-hidden="true"><img src="/home/print-gloss.webp" alt="" width="900" height="352" loading="lazy" decoding="async" /></span>
+          </div>
+          <img class="paper" src="/home/print.webp" alt="" width="1100" height="727" loading="lazy" decoding="async" />
+        </div>
+        <img class="pin l" src="/home/pin.webp" alt="" width="42" height="160" loading="lazy" decoding="async" />
+        <img class="pin r" src="/home/pin.webp" alt="" width="42" height="160" loading="lazy" decoding="async" />
+      </div>
+    </div>
+    <div class="body" data-reveal>
+      <time datetime={post.date}>{fmtDate(post.date)}</time>
+      <h3 class="title">{post.title}</h3>
+      {size === 'lg' && <p class="excerpt">{post.excerpt}</p>}
+      <span class="more">Read story <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+</article>
+
+<style>
+  /* --pin (the peg's height) comes from the grid; the line runs through the pegs' jaws (data: line.pin.jaw) */
+  .news-card { --pin: var(--pin-px, 64px); }
+  .news-card .link { display: grid; gap: 26px; }
+  .news-card.lg .link { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: clamp(24px, 4vw, 64px); }
+  .peg-area { position: relative; padding-top: calc(var(--pin) * 0.84); }
+  .hang { position: relative; transform-origin: 50% calc(var(--pin) * -0.04); will-change: transform; }
+  .print { position: relative; aspect-ratio: var(--par); }
+  .photo { position: absolute; overflow: hidden; background: var(--bg-3); }
+  .photo :global(img), .photo :global(picture) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .photo :global(picture img) { transition: transform 1.2s var(--ease-out); }
+  .link:hover .photo :global(picture img) { transform: scale(1.04); }
+  .paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gloss { position: absolute; inset: 0 auto 0 0; width: 160%; height: 100%; transform: translateX(calc(-18.75% + var(--gx, 0%))); pointer-events: none; }
+  .gloss img { width: 100%; height: 100%; display: block; }
+  /* the shadow on the wall behind the print (it doesn't turn with the print) */
+  .shade {
+    position: absolute; left: 0.6%; right: 0.6%; top: calc(var(--pin) * 0.84); bottom: 0.4%; border-radius: 2px; pointer-events: none;
+    box-shadow: 0 16px 30px -14px rgb(60 36 30 / 0.45), 0 3px 8px -3px rgb(60 36 30 / 0.2); opacity: 0.85;
+  }
+  .pin { position: absolute; top: calc(var(--pin) * -0.84); height: var(--pin); width: auto; pointer-events: none; transform-origin: 50% 80%; }
+  .pin.l { left: 11%; translate: -50% 0; rotate: -4deg; }
+  .pin.r { right: 11%; translate: 50% 0; rotate: 3deg; }
+  .lg .pin.l { left: 8%; }
+  .lg .pin.r { right: 8%; }
+
+  time { font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+  .title { margin-top: 12px; font-family: var(--serif); font-weight: 400; font-size: clamp(1.5rem, 2.1vw, 2rem); line-height: 1.1; letter-spacing: -0.01em; transition: color 0.4s; }
+  .lg .title { font-size: clamp(2rem, 3.2vw, 3rem); }
+  .link:hover .title { color: var(--accent-hi); }
+  .excerpt { margin-top: 18px; color: var(--text-dim); }
+  .more { display: inline-flex; gap: 8px; margin-top: 18px; font-size: 0.85rem; color: var(--text-dim); }
+  .more span { transition: transform 0.5s var(--ease-out); }
+  .link:hover .more span { transform: translateX(6px); }
+  .link:focus-visible { outline: none; }
+  .link:focus-visible .print { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+  /* arriving: the pegs clip on, then the print drops and swings */
+  :global(.line-armed) .news-card:not(:global(.is-pegged)) .pin { opacity: 0; scale: 1.25; }
+  :global(.line-armed) .news-card:not(:global(.is-hung)) .print, :global(.line-armed) .news-card:not(:global(.is-hung)) .shade { opacity: 0; }
+  :global(.line-armed) .news-card .pin { transition: opacity 0.25s, scale 0.35s var(--ease-out); }
+  :global(.line-armed) .news-card .print, :global(.line-armed) .news-card .shade { transition: opacity 0.35s; }
+
+  @media (max-width: 900px) { .news-card.lg .link { grid-template-columns: 1fr; } }
+</style>

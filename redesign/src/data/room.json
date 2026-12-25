@@ -1,0 +1,145 @@
+{
+ "door": {
+  "x0": 1373,
+  "x1": 1457,
+  "y0": 503,
+  "y1": 742,
+  "archCy": 548,
+  "imageW": 1672,
+  "imageH": 941
+ },
+ "frames": [
+  {
+   "src": "photos/hero-portrait.jpg",
+   "caption": "There’s Something About Those Candles",
+   "aspect": 0.8,
+   "uv": [
+    0.0,
+    0.0,
+    0.125,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/IMG_9868-scaled.jpeg",
+   "caption": "Recording Blessed",
+   "aspect": 1.3344,
+   "uv": [
+    0.12695,
+    0.0,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2025/04/IMG_5052-768x1024.jpeg",
+   "caption": "Valley Opera & Performing Arts",
+   "aspect": 0.8,
+   "uv": [
+    0.3374,
+    0.0,
+    0.125,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/IMG_0070-1-776x1024.jpeg",
+   "caption": "StandWithUs — A Night to Honor Heroes",
+   "aspect": 0.8,
+   "uv": [
+    0.46436,
+    0.0,
+    0.125,
+    0.3125
+   ]
+  },
+  {
+   "src": "photos/stage-menorah.jpg",
+   "caption": "Hanukkah at Temple of the Arts",
+   "aspect": 1.3344,
+   "uv": [
+    0.59131,
+    0.0,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/IlysiaSharon-2-1024x683.jpg",
+   "caption": "On stage",
+   "aspect": 1.3344,
+   "uv": [
+    0.0,
+    0.31641,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/IMG_0698-1024x768.jpg",
+   "caption": "Voiceover production",
+   "aspect": 1.3344,
+   "uv": [
+    0.21045,
+    0.31641,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/DSC00169-1024x576.jpg",
+   "caption": "In concert",
+   "aspect": 1.3344,
+   "uv": [
+    0.4209,
+    0.31641,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/Israel-Ind-2010-6.jpg",
+   "caption": "Israel Festival",
+   "aspect": 1.3344,
+   "uv": [
+    0.63135,
+    0.31641,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/KRS_8414-683x1024.jpg",
+   "caption": "“Irina,” a new musical about Irina Sendler",
+   "aspect": 0.8,
+   "uv": [
+    0.8418,
+    0.31641,
+    0.125,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/IMG_0086-1-1024x768.jpg",
+   "caption": "Kindred Spirits",
+   "aspect": 1.3344,
+   "uv": [
+    0.0,
+    0.63281,
+    0.2085,
+    0.3125
+   ]
+  },
+  {
+   "src": "2021/11/IMG_7053-683x1024.jpg",
+   "caption": "With friends",
+   "aspect": 0.8,
+   "uv": [
+    0.21045,
+    0.63281,
+    0.125,
+    0.3125
+   ]
+  }
+ ]
+}

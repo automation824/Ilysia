@@ -1,0 +1,525 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { events, parts, isPast, about } from '../../lib/content';
+import { img, hasImg } from '../../lib/assets';
+import candlesArt from '../../assets/photos/candles-art.jpg';
+import BulbNumber from '../../components/BulbNumber.astro';
+
+/* ---- the stage behind the curtain: Ilysia and the choir on the blue-lit stage */
+const stageSrc = (await getImage({ src: img('2021/11/IMG_0200.jpg'), width: 1600, format: 'webp', quality: 78 })).src;
+
+/* ---- events as tickets */
+type Ev = (typeof events)[number];
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const MONTH_TAIL = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}$/i;
+function toTicket(e: Ev, n: number) {
+  const p = parts(e.start)!;
+  const [head, ...rest] = e.title.split(' | ');
+  const title = head.replace(/\s*ft\.?\s+Ilysia Pierce\s*$/i, '').trim();
+  const withWho = rest.map((s) => s.trim()).find((s) => s && !MONTH_TAIL.test(s)) ?? null;
+  const image = hasImg(e.image) ? img(e.image!) : /candles/i.test(e.title) ? candlesArt : null;
+  return { slug: e.slug, venue: e.venue, title, withWho, image, p, n };
+}
+const upcomingEv = events.filter((e) => !isPast(e.end || e.start));
+const pastEv = events.filter((e) => isPast(e.end || e.start));
+const upcoming = upcomingEv.map((e, i) => toTicket(e, i + 1));
+const past = pastEv.map((e, i) => toTicket(e, pastEv.length - i));   // newest first; numbered in order of the evenings
+type Ticket = ReturnType<typeof toTicket>;
+
+/* ---- the marquee: venues she has sung at (from her biography and the event pages) */
+const venues = [
+  { name: 'Walt Disney Concert Hall', l1: 'WALT DISNEY', l2: 'CONCERT HALL', note: 'Featured guest artist in concert' },
+  { name: 'Ford Amphitheater', l1: 'FORD', l2: 'AMPHITHEATER', note: 'Featured guest artist in concert' },
+  { name: 'Saban Theatre', l1: 'SABAN', l2: 'THEATRE', note: 'Featured guest artist in concert' },
+  { name: 'Kennedy Center', l1: 'KENNEDY', l2: 'CENTER', note: 'On stage and in concert' },
+  { name: 'New Amsterdam Theatre', l1: 'NEW AMSTERDAM', l2: 'THEATRE · NYC', note: 'Disney’s King David — the oratorio concert that sparked the theatre’s reopening' },
+  { name: 'Temple of the Arts', l1: 'TEMPLE OF', l2: 'THE ARTS', note: 'Leading Shabbat and High Holy Day services since 1999' },
+  { name: 'Four Seasons, Beverly Hills', l1: 'FOUR SEASONS', l2: 'BEVERLY HILLS', note: 'Hanukkah Celebration — candle lighting and special performances' },
+  { name: 'Pan Pacific Park', l1: 'PAN PACIFIC', l2: 'PARK', note: 'Yom HaShoah at the Holocaust Memorial' },
+];
+const COLS = 14;
+const centre = (s: string) => { const l = Math.floor((COLS - s.length) / 2); return (' '.repeat(Math.max(0, l)) + s).padEnd(COLS, ' ').slice(0, COLS); };
+const board = [centre(venues[0].l1), centre(venues[0].l2)];
+
+/* ---- the programme: theatrical highlights from her biography */
+const roles = [
+  { prod: 'Evita', as: 'Eva Perón', note: 'Dramalogue Critics’ Choice Award for outstanding performance' },
+  { prod: 'Sweeney Todd', as: 'Johanna' },
+  { prod: 'Fiddler on the Roof', as: 'Hodel' },
+  { prod: 'Fiddler on the Roof', as: 'Frumah-Sara', note: 'With Theodore Bikel and Lainie Kazan' },
+  { prod: 'Joseph and the Amazing Technicolor Dreamcoat', as: 'The Narrator' },
+  { prod: 'Disney’s King David', as: 'Oratorio concert', note: 'Sparking the reopening of the New Amsterdam Theatre, New York — the original home of the Ziegfeld Follies' },
+  { prod: 'Disney’s Beauty and the Beast', as: '' },
+  { prod: 'Irena Sendler', as: 'Janina, Irena’s mother', note: 'A reading of a new musical' },
+  { prod: 'The Huggabug Club · PBS', as: 'Miss Oops-A-Daisy', note: 'She originated the role' },
+];
+const num = (re: RegExp) => about.numbers.find((n) => re.test(n.label))?.value;
+const stats = [
+  { v: num(/years/i), l: 'Years performing' },
+  { v: num(/shows/i), l: 'Shows played' },
+  { v: num(/anthem/i), l: 'National Anthems' },
+].filter((s) => s.v);
+---
+<Base title="Performances · Ilysia Pierce" description="Concerts, services and celebrations featuring singer and cantor Ilysia Pierce — a featured guest artist at the Walt Disney Concert Hall, the Ford Amphitheater and the Saban Theatre." footerCta={false}>
+
+  <!-- ============================================================ the stage: curtains part, footlights, a spotlight you move -->
+  <section class="stage night" data-stage data-src={stageSrc} aria-labelledby="perf-title">
+    <img class="stage-fallback" src={stageSrc} alt="" aria-hidden="true" />
+    <canvas class="stage-canvas" data-stage-canvas aria-hidden="true"></canvas>
+    <div class="container stage-copy">
+      <span class="eyebrow" data-hero-in>Performances</span>
+      <h1 id="perf-title" class="display stage-title" data-hero-split>On <em>stage</em></h1>
+      <p class="lede stage-lede" data-hero-in>Concerts, services and celebrations — Ilysia has been a featured guest artist at the Walt Disney Concert Hall, the Ford Amphitheater and the Saban Theatre.</p>
+      <div class="stage-cta" data-hero-in>
+        <a class="btn btn-gold" href="/contact/?topic=performance" data-cursor="link">Book Ilysia</a>
+        <a class="btn btn-ghost" href="#past" data-cursor="link">Past performances ↓</a>
+      </div>
+    </div>
+    <p class="stage-tip" data-stage-tip aria-hidden="true">Move the spotlight</p>
+  </section>
+
+  <!-- ============================================================ her name in lights: a split-flap marquee -->
+  <section class="section lights" aria-labelledby="lights-title" data-sign-root>
+    <div class="container">
+      <div class="lights-head">
+        <span class="eyebrow" data-reveal>Featured guest artist</span>
+        <h2 id="lights-title" class="h2" data-split>Her name in <em>lights</em></h2>
+        <p class="lights-lede" data-reveal>From the great concert halls of Los Angeles to the New Amsterdam Theatre in New York.</p>
+      </div>
+
+      <div class="sign night" data-reveal>
+        <span class="bulbs b-top" aria-hidden="true"></span>
+        <span class="bulbs b-bot" aria-hidden="true"></span>
+        <span class="bulbs b-l" aria-hidden="true"></span>
+        <span class="bulbs b-r" aria-hidden="true"></span>
+        <p class="sign-top" aria-hidden="true"><span>★</span> Ilysia Pierce has sung at <span>★</span></p>
+        <div class="board" data-board aria-hidden="true" style={`--cols:${COLS}`}>
+          {board.map((line) => (
+            <div class="board-row">{line.split('').map((c) => <span class="cell"><span class="ch">{c}</span></span>)}</div>
+          ))}
+        </div>
+        <p class="sign-note" data-sign-note>{venues[0].note}</p>
+      </div>
+
+      <ul class="venues" aria-label="Venues">
+        {venues.map((v, i) => (
+          <li>
+            <button type="button" class:list={['venue', { on: i === 0 }]} data-venue={i} data-l1={centre(v.l1)} data-l2={centre(v.l2)} data-note={v.note} aria-pressed={i === 0 ? 'true' : 'false'} data-cursor="link">{v.name}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================================================ past performances: tickets dealt onto a pile, then fanned out -->
+  {past.length > 0 && (
+    <section id="past" class="tix night" data-tix aria-labelledby="past-title">
+      <div class="tix-pin" data-tix-pin>
+        <div class="tix-year" aria-hidden="true" data-tix-year>{past[past.length - 1].p.y}</div>
+        <div class="container tix-head">
+          <div>
+            <span class="eyebrow" data-reveal>Past performances</span>
+            <h2 id="past-title" class="h2" data-split>Moments to <em>remember</em></h2>
+          </div>
+          <p class="tix-count" aria-hidden="true"><span data-tix-n>01</span><span class="tix-of"> / {pad2(past.length)}</span></p>
+        </div>
+        <ol class="tix-list" data-tix-list>
+          {past.map((t: Ticket) => (
+            <li class="tk" data-tk data-year={t.p.y}>
+              <a class="ticket" href={`/performances/${t.slug}/`} data-ticket data-cursor-label="Open">
+                <div class="tk-art">
+                  {t.image ? <Picture src={t.image} formats={['webp']} widths={[360, 640]} sizes="(max-width: 900px) 92vw, 300px" alt="" /> : <span class="tk-ph">✦</span>}
+                </div>
+                <div class="tk-main">
+                  <p class="tk-kicker">Performance № {pad2(t.n)} · {t.p.mon} {t.p.y}</p>
+                  <h3 class="tk-title">{t.title}</h3>
+                  {t.withWho && <p class="tk-with">with {t.withWho}</p>}
+                  <dl class="tk-meta">
+                    <div><dt>Date</dt><dd>{t.p.day}, {t.p.month} {t.p.d}</dd></div>
+                    {t.p.time && <div><dt>Time</dt><dd>{t.p.time}</dd></div>}
+                    {t.venue && <div><dt>Venue</dt><dd>{t.venue}</dd></div>}
+                  </dl>
+                  <span class="tk-go">View the evening <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="tk-stub" aria-hidden="true">
+                  <span class="tk-admit">Admit one</span>
+                  <span class="tk-d">{t.p.d}</span>
+                  <span class="tk-my">{t.p.mon} {t.p.y}</span>
+                  <span class="tk-code"></span>
+                  <span class="tk-serial">№ 00{t.n}</span>
+                </div>
+              </a>
+              <span class="tk-shade" aria-hidden="true"></span>
+              <span class="stamp" aria-hidden="true">Performed<small>{t.p.mon} {t.p.d} · {t.p.y}</small></span>
+            </li>
+          ))}
+        </ol>
+        <p class="tix-hint" data-tix-hint aria-hidden="true">Open a ticket — the stub tears off</p>
+      </div>
+    </section>
+  )}
+
+  <!-- ============================================================ the programme: a life in theatre -->
+  <section class="section bill-sec" aria-labelledby="bill-title">
+    <div class="container bill-grid">
+      <div class="bill-side">
+        <span class="eyebrow" data-reveal>On the boards</span>
+        <h2 id="bill-title" class="h2" data-split>A life in <em>theatre</em></h2>
+        <p class="bill-lede" data-reveal>Before she began leading services at Temple of the Arts in 1999, Ilysia entertained audiences on stage, on television and in concert halls — from Evita and Sweeney Todd to the oratorio concert that sparked the reopening of New York’s New Amsterdam Theatre.</p>
+        {stats.length > 0 && (
+          <ul class="bill-stats">
+            {stats.map((s, k) => <li data-reveal><BulbNumber value={Number(s.v)} delay={k * 120} /><span>{s.l}</span></li>)}
+          </ul>
+        )}
+      </div>
+      <div class="bill" data-bill data-reveal>
+        <header class="bill-top"><span>Programme</span><span class="bill-orn" aria-hidden="true">✦ ✦ ✦</span><span>Ilysia Pierce</span></header>
+        <p class="bill-cap">Theatrical highlights</p>
+        <ol class="roles" data-roles>
+          {roles.map((r) => (
+            <li class="role">
+              <span class="r-line">
+                <span class="r-prod">{r.prod}</span>
+                <span class="r-lead" aria-hidden="true"></span>
+                <span class="r-as">{r.as || '✦'}</span>
+              </span>
+              {r.note && <span class="r-note">{r.note}</span>}
+            </li>
+          ))}
+        </ol>
+        <p class="bill-foot">…“to name only a few.”</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ upcoming (when there are dates) -->
+  {upcoming.length > 0 && (
+    <section class="section next" aria-labelledby="next-title">
+      <div class="container">
+        <span class="eyebrow" data-reveal>Upcoming</span>
+        <h2 id="next-title" class="h2" data-split>Next on <em>stage</em></h2>
+        <ol class="tix-list static">
+          {upcoming.map((t: Ticket) => (
+            <li class="tk">
+              <a class="ticket" href={`/performances/${t.slug}/`} data-ticket data-cursor-label="Open">
+                <div class="tk-art">{t.image ? <Picture src={t.image} formats={['webp']} widths={[360, 640]} sizes="(max-width: 900px) 92vw, 300px" alt="" /> : <span class="tk-ph">✦</span>}</div>
+                <div class="tk-main">
+                  <p class="tk-kicker">Coming up · {t.p.mon} {t.p.y}</p>
+                  <h3 class="tk-title">{t.title}</h3>
+                  {t.withWho && <p class="tk-with">with {t.withWho}</p>}
+                  <dl class="tk-meta">
+                    <div><dt>Date</dt><dd>{t.p.day}, {t.p.month} {t.p.d}</dd></div>
+                    {t.p.time && <div><dt>Time</dt><dd>{t.p.time}</dd></div>}
+                    {t.venue && <div><dt>Venue</dt><dd>{t.venue}</dd></div>}
+                  </dl>
+                  <span class="tk-go">Details <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="tk-stub" aria-hidden="true">
+                  <span class="tk-admit">Admit one</span><span class="tk-d">{t.p.d}</span><span class="tk-my">{t.p.mon} {t.p.y}</span><span class="tk-code"></span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  <!-- ============================================================ the ghost light: an empty stage, waiting for the next show -->
+  <section class="ghost night" data-ghost aria-labelledby="ghost-title">
+    <canvas class="ghost-canvas" data-ghost-canvas aria-hidden="true"></canvas>
+    <div class="lamp" data-lamp aria-hidden="true">
+      <svg viewBox="0 0 200 720" preserveAspectRatio="xMidYMax meet">
+        <defs>
+          <radialGradient id="gl-bulb" cx="50%" cy="45%" r="55%">
+            <stop offset="0" stop-color="#fffbe9" />
+            <stop offset="0.45" stop-color="#ffe2a3" />
+            <stop offset="1" stop-color="#f2a64a" />
+          </radialGradient>
+          <linearGradient id="gl-pole" x1="0" x2="1">
+            <stop offset="0" stop-color="#05061a" />
+            <stop offset="0.55" stop-color="#2a2d63" />
+            <stop offset="1" stop-color="#07081f" />
+          </linearGradient>
+        </defs>
+        <!-- tripod + pole -->
+        <path d="M100 640 L38 712 M100 640 L162 712 M100 640 L100 712" stroke="#1a1c48" stroke-width="6" stroke-linecap="round" fill="none" />
+        <rect x="95" y="150" width="10" height="500" rx="4" fill="url(#gl-pole)" />
+        <rect x="88" y="138" width="24" height="18" rx="4" fill="#23265a" />
+        <!-- the bulb in its cage -->
+        <ellipse class="lamp-bulb" data-bulb cx="100" cy="92" rx="26" ry="34" fill="url(#gl-bulb)" />
+        <g class="lamp-cage" stroke="#3a3d78" stroke-width="2.4" fill="none">
+          <path d="M100 40 C 60 46, 62 132, 100 140 C 138 132, 140 46, 100 40 Z" />
+          <path d="M100 40 C 82 52, 82 128, 100 140 M100 40 C 118 52, 118 128, 100 140 M100 40 L100 140" />
+          <path d="M68 76 H132 M64 100 H136 M70 122 H130" />
+        </g>
+        <rect x="96" y="28" width="8" height="12" rx="2" fill="#2a2d63" />
+      </svg>
+    </div>
+    <div class="container ghost-copy">
+      <span class="eyebrow" data-reveal>{upcoming.length ? 'Bookings' : 'Upcoming'}</span>
+      <h2 id="ghost-title" class="h2" data-split>The ghost light <em>is on</em></h2>
+      {upcoming.length ? (
+        <p class="ghost-p" data-reveal>In theatres, a single lamp is left burning on the empty stage until the next show. Bring the light to your own celebration.</p>
+      ) : (
+        <p class="ghost-p" data-reveal>In theatres, a single lamp is left burning on the empty stage until the next show. New dates are coming soon.</p>
+      )}
+      <p class="ghost-p" data-reveal>Planning a concert, service, celebration or fundraiser? Ilysia would love to hear about it.</p>
+      <div class="ghost-cta" data-reveal>
+        <a class="btn btn-gold" href="/contact/?topic=performance" data-cursor="link">Book Ilysia</a>
+        <a class="btn btn-ghost" href="/album/" data-cursor="link">Listen to Blessed</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ================================================================ the stage */
+  .stage { position: relative; isolation: isolate; overflow: hidden; min-height: max(100svh, 640px); display: flex; align-items: end; background: #0b0d2e; }
+  .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .stage-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: 0.32; }
+  .stage.is-live .stage-fallback { display: none; }
+  .stage-copy { position: relative; padding-top: 150px; padding-bottom: clamp(56px, 9vh, 110px); }
+  .stage-copy > * { max-width: 40rem; }
+  .stage-title { font-size: clamp(3.6rem, 11vw, 12rem); margin-top: 20px; text-shadow: 0 8px 50px rgb(6 6 30 / 0.85); }
+  .stage-title :global(em) { color: var(--accent-hi); }
+  .stage-lede { margin-top: 24px; font-size: 1.12rem; color: var(--text); text-shadow: 0 2px 20px rgb(6 6 30 / 0.95); }
+  .stage-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
+  .stage-tip { position: absolute; right: var(--pad); bottom: 100px; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); transition: opacity 0.8s; }
+  .stage-tip.is-off { opacity: 0; }
+  @media (pointer: coarse), (prefers-reduced-motion: reduce) { .stage-tip { display: none; } }
+  @media (max-width: 700px) {
+    .stage-copy { padding-bottom: 64px; }
+    .stage-tip { display: none; }
+  }
+
+  /* ================================================================ her name in lights */
+  .lights { position: relative; overflow: clip; }
+  .lights-head { display: grid; justify-items: center; text-align: center; }
+  .lights-head .h2 { margin-top: 18px; }
+  .lights-lede { margin-top: 20px; color: var(--text-dim); max-width: 32rem; }
+
+  .sign {
+    --bulb: 26px;
+    position: relative; margin: clamp(44px, 6vw, 80px) auto 0; width: min(100%, 980px);
+    padding: calc(var(--bulb) * 1.7) calc(var(--bulb) * 1.7) calc(var(--bulb) * 1.4);
+    border-radius: 22px;
+    background:
+      radial-gradient(80% 70% at 50% 0%, rgb(242 179 92 / 0.16), transparent 70%),
+      linear-gradient(180deg, #232766, #14173f);
+    box-shadow: 0 50px 120px -50px rgb(29 33 96 / 0.75), 0 0 0 1px rgb(242 179 92 / 0.35) inset, 0 0 0 6px #10123a inset;
+    text-align: center;
+  }
+  /* bulbs: a dim row that is always there, and a bright row that chases around the frame */
+  .bulbs { position: absolute; pointer-events: none; }
+  .bulbs::before, .bulbs::after { content: ''; position: absolute; inset: 0; }
+  .bulbs::before { background: radial-gradient(circle, #8a6a3e 0 3.5px, rgb(242 179 92 / 0.18) 4.5px 6px, transparent 7px) 0 0 / var(--bulb) var(--bulb) round; }
+  .bulbs::after {
+    background: radial-gradient(circle, #fffbea 0 3.5px, #ffd27e 4.5px, rgb(255 196 100 / 0.5) 6px, rgb(255 196 100 / 0.14) 10px, transparent 12.5px) 0 0 / calc(var(--bulb) * 3) var(--bulb) repeat-x;
+    animation: chase 0.75s steps(3) infinite;
+  }
+  .b-top, .b-bot { left: calc(var(--bulb) * 0.3); right: calc(var(--bulb) * 0.3); height: var(--bulb); }
+  .b-top { top: calc(var(--bulb) * 0.25); }
+  .b-bot { bottom: calc(var(--bulb) * 0.25); }
+  .b-l, .b-r { top: calc(var(--bulb) * 1.25); bottom: calc(var(--bulb) * 1.25); width: var(--bulb); }
+  .b-l { left: calc(var(--bulb) * 0.25); }
+  .b-r { right: calc(var(--bulb) * 0.25); }
+  .b-l::after, .b-r::after {
+    background: radial-gradient(circle, #fffbea 0 3.5px, #ffd27e 4.5px, rgb(255 196 100 / 0.5) 6px, rgb(255 196 100 / 0.14) 10px, transparent 12.5px) 0 0 / var(--bulb) calc(var(--bulb) * 3) repeat-y;
+    animation-name: chase-y;
+  }
+  .b-bot::after { animation-direction: reverse; }
+  .b-l::after { animation-direction: reverse; }
+  @keyframes chase { to { background-position: calc(var(--bulb) * 3) 0; } }
+  @keyframes chase-y { to { background-position: 0 calc(var(--bulb) * 3); } }
+
+  .sign-top { font-family: var(--serif); font-style: italic; font-size: clamp(1.1rem, 2vw, 1.6rem); color: var(--accent); letter-spacing: 0.02em; }
+  .sign-top span { font-style: normal; font-size: 0.8em; color: var(--accent-hi); margin-inline: 0.4em; }
+  .board { display: grid; gap: clamp(5px, 0.8vw, 9px); justify-content: center; margin-top: clamp(16px, 2vw, 26px); }
+  .board-row { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: clamp(3px, 0.45vw, 6px); }
+  .cell {
+    position: relative; width: clamp(19px, 5.2vw, 56px); aspect-ratio: 0.74; border-radius: clamp(3px, 0.5vw, 6px); overflow: hidden;
+    display: grid; place-items: center;
+    background: linear-gradient(180deg, #1b1c3d 0 49.4%, #0c0d24 49.4% 50.6%, #14152f 50.6% 100%);
+    box-shadow: 0 2px 0 rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04) inset;
+  }
+  /* the flap passing over the character on every step of a flip */
+  .cell::before { content: ''; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(0 0 0 / 0.35)); opacity: 0; }
+  .cell.f::before { opacity: 1; }
+  .ch { font-family: var(--sans); font-weight: 700; font-size: clamp(0.85rem, 3.1vw, 2.35rem); line-height: 1; color: #fff3d9; text-shadow: 0 0 14px rgb(255 205 120 / 0.55); white-space: pre; }
+  .cell.f .ch { transform: scaleY(0.82); }
+  .sign-note { min-height: 1.6em; margin-top: clamp(16px, 2vw, 24px); color: rgb(246 239 230 / 0.78); font-size: 0.92rem; letter-spacing: 0.02em; }
+
+  .venues { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: clamp(28px, 4vw, 44px) auto 0; max-width: 980px; }
+  .venue {
+    padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-dim);
+    font: inherit; font-size: 0.88rem; cursor: pointer; transition: background-color 0.4s, color 0.4s, border-color 0.4s;
+  }
+  .venue:hover { border-color: var(--accent); color: var(--accent-hi); }
+  .venue.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+  @media (prefers-reduced-motion: reduce) { .bulbs::after { animation: none; } }
+  @media (max-width: 700px) {
+    .sign { --bulb: 18px; border-radius: 16px; }
+    .bulbs::after, .b-l::after, .b-r::after { background-size: calc(var(--bulb) * 3) var(--bulb); }
+    .b-l::after, .b-r::after { background-size: var(--bulb) calc(var(--bulb) * 3); }
+  }
+
+  /* ================================================================ tickets */
+  .tix { position: relative; overflow: clip; background: radial-gradient(70% 60% at 50% 55%, #2b2f80, #1d2160 60%, #151848); }
+  .tix-pin { position: relative; padding-block: clamp(90px, 11vw, 160px); }
+  .tix-head { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }
+  .tix-head .h2 { margin-top: 18px; }
+  .tix-count { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.6rem); line-height: 1; color: var(--accent); display: none; }
+  .tix-of { color: var(--text-faint); font-size: 0.55em; }
+  .tix-year {
+    position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none;
+    font-family: var(--serif); font-size: clamp(12rem, 34vw, 34rem); line-height: 1; letter-spacing: -0.04em;
+    color: transparent; -webkit-text-stroke: 1px rgb(242 179 92 / 0.22); display: none;
+    will-change: transform; contain: layout paint;
+  }
+  .tix-list { position: relative; z-index: 1; display: grid; gap: clamp(28px, 4vw, 48px); margin-top: clamp(44px, 6vw, 80px); justify-items: center; }
+  .tk { position: relative; width: min(100%, 980px); }
+  .tix-hint { display: none; }
+
+  /* the ticket: art | details ¦ stub, notched at the perforation */
+  .ticket {
+    --perf: 76%;
+    position: relative; display: grid; grid-template-columns: 30% minmax(0, 1fr) 24%; min-height: 330px;
+    color: #2a2240; background: #fbf4e8; border-radius: 18px;
+    -webkit-mask: radial-gradient(circle at var(--perf) 0, #0000 15px, #000 15.5px) top / 100% 51% no-repeat, radial-gradient(circle at var(--perf) 100%, #0000 15px, #000 15.5px) bottom / 100% 51% no-repeat;
+            mask: radial-gradient(circle at var(--perf) 0, #0000 15px, #000 15.5px) top / 100% 51% no-repeat, radial-gradient(circle at var(--perf) 100%, #0000 15px, #000 15.5px) bottom / 100% 51% no-repeat;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .tk::before { content: ''; position: absolute; inset: 14px 6px -18px; border-radius: 22px; background: rgb(5 6 30 / 0.55); filter: blur(18px); z-index: -1; }
+  :global(html.low-gfx) .tk::before { filter: none; inset: 8px 4px -10px; background: rgb(5 6 30 / 0.4); }
+  .tk-shade { position: absolute; inset: 0; z-index: 1; border-radius: 18px; background: #0b0d2e; opacity: 0; pointer-events: none; }
+  .tix.is-deal .tk-shade, .tix.is-deal .stamp { will-change: transform, opacity; }
+  .tk-art { position: relative; overflow: hidden; background: #2a2240; }
+  .tk-art :global(picture), .tk-art :global(img) { display: block; width: 100%; height: 100%; }
+  .tk-art :global(img) { object-fit: cover; transition: transform 1.2s var(--ease-out); }
+  .tk-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 55%, rgb(251 244 232 / 0.95)), linear-gradient(0deg, rgb(42 34 64 / 0.3), transparent 50%); }
+  .tk-ph { display: grid; place-items: center; height: 100%; color: #f2b35c; font-size: 2rem; }
+  .tk-main { display: flex; flex-direction: column; padding: clamp(22px, 2.6vw, 36px) clamp(20px, 2.6vw, 38px); border-right: 2px dashed rgb(42 34 64 / 0.28); }
+  .tk-kicker { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: #b9466f; font-weight: 600; }
+  .tk-title { margin-top: 12px; font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 2.7vw, 2.5rem); line-height: 1.02; letter-spacing: -0.01em; }
+  .tk-with { margin-top: 8px; font-family: var(--serif); font-style: italic; font-size: 1.1rem; color: rgb(42 34 64 / 0.72); }
+  .tk-meta { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 18px 0 0; font-size: 0.86rem; }
+  .tk-meta dt { font-size: 0.64rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(42 34 64 / 0.55); }
+  .tk-meta dd { margin: 2px 0 0; }
+  .tk-go { margin-top: auto; padding-top: 18px; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #8f2f55; font-weight: 600; }
+  .tk-stub {
+    position: relative; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 18px 12px 18px 26px;
+    background: linear-gradient(160deg, #c2557d, #8f2f55); color: #fff3e6; text-align: center;
+    transform-origin: 0 50%; transition: transform 0.55s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.45s 0.1s;
+  }
+  .tk-admit { position: absolute; left: 6px; top: 50%; transform: translate(-50%, -50%) rotate(-90deg) translateY(50%); font-size: 0.6rem; letter-spacing: 0.34em; text-transform: uppercase; white-space: nowrap; opacity: 0.85; }
+  .tk-d { font-family: var(--serif); font-size: clamp(3.4rem, 5vw, 4.8rem); line-height: 0.85; color: #ffe2a3; }
+  .tk-my { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; }
+  .tk-code { width: 70%; height: 34px; margin-top: 10px; background: repeating-linear-gradient(90deg, #fff3e6 0 2px, transparent 2px 4px, #fff3e6 4px 5px, transparent 5px 9px, #fff3e6 9px 12px, transparent 12px 14px); opacity: 0.75; }
+  .tk-serial { font-size: 0.62rem; letter-spacing: 0.2em; opacity: 0.75; }
+  .ticket:hover .tk-art :global(img) { transform: scale(1.06); }
+  .ticket:hover .tk-stub { transform: rotate(-2.5deg); }
+  .ticket:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+  /* opening a ticket tears the stub off */
+  .ticket.is-torn { animation: tug 0.25s ease-out; }
+  .ticket.is-torn .tk-stub { transform: translate(60px, 90px) rotate(24deg); opacity: 0; }
+  @keyframes tug { 30% { transform: translateX(-6px) rotate(-0.6deg); } 100% { transform: none; } }
+
+  .stamp {
+    position: absolute; left: 46%; top: 50%; z-index: 2; pointer-events: none;
+    display: grid; justify-items: center; padding: 8px 18px 6px;
+    border: 3px double rgb(185 70 111 / 0.85); border-radius: 10px; color: rgb(185 70 111 / 0.88);
+    font-weight: 800; font-size: clamp(1.1rem, 2vw, 1.6rem); letter-spacing: 0.22em; text-transform: uppercase; line-height: 1.1;
+    transform: translate(-50%, -50%) rotate(-12deg); mix-blend-mode: multiply; opacity: 0.9;
+  }
+  .stamp small { font-size: 0.5em; letter-spacing: 0.18em; font-weight: 700; }
+  :global(html.low-gfx) .stamp { mix-blend-mode: normal; }
+
+  /* deal mode (desktop with motion): the list becomes a pile in the middle of a pinned stage */
+  .tix.is-deal .tix-pin { height: 100svh; min-height: 600px; padding-block: 0; display: grid; grid-template-rows: auto 1fr; padding-top: clamp(90px, 13vh, 140px); }
+  .tix.is-deal .tix-count, .tix.is-deal .tix-year { display: block; }
+  .tix.is-deal .tix-list { display: block; margin: 0; }
+  .tix.is-deal .tk { position: absolute; left: 50%; top: 52%; width: min(900px, 68vw); will-change: transform; }
+  .tix.is-deal.is-fanned .tk:hover { z-index: 20 !important; }
+  .tix.is-deal .tix-hint { display: block; position: absolute; left: 0; right: 0; bottom: 4vh; text-align: center; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); opacity: 0; transition: opacity 0.6s; }
+  .tix.is-deal.is-fanned .tix-hint { opacity: 1; }
+  .tix.is-deal.is-fanned .ticket:hover { transform: translateY(-22px); }
+
+  @media (max-width: 900px) {
+    .ticket { --perf: 0; grid-template-columns: 1fr; min-height: 0;
+      -webkit-mask: radial-gradient(circle at 0 var(--py, 78%), #0000 14px, #000 14.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% var(--py, 78%), #0000 14px, #000 14.5px) right / 51% 100% no-repeat;
+              mask: radial-gradient(circle at 0 var(--py, 78%), #0000 14px, #000 14.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% var(--py, 78%), #0000 14px, #000 14.5px) right / 51% 100% no-repeat; }
+    .tk-art { aspect-ratio: 16 / 8; }
+    .tk-art::after { background: linear-gradient(0deg, rgb(251 244 232 / 0.95), transparent 45%); }
+    .tk-main { border-right: 0; border-bottom: 2px dashed rgb(42 34 64 / 0.28); }
+    .tk-stub { grid-template-columns: auto auto 1fr; align-items: center; justify-items: start; gap: 4px 16px; padding: 16px 22px; transform-origin: 50% 0; text-align: left; }
+    .tk-admit { position: static; transform: none; grid-column: 1 / -1; }
+    .tk-d { font-size: 3rem; }
+    .tk-code { grid-column: 3; grid-row: 2; justify-self: end; width: 100%; max-width: 140px; margin: 0; }
+    .tk-serial { display: none; }
+    .ticket.is-torn .tk-stub { transform: translate(20px, 80px) rotate(-10deg); }
+    .stamp { left: 72%; top: 30%; }
+  }
+
+  /* ================================================================ the programme */
+  .bill-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
+  .bill-side { position: sticky; top: 120px; }
+  .bill-side .h2 { margin-top: 18px; }
+  .bill-lede { margin-top: 24px; color: var(--text-dim); max-width: 30rem; }
+  .bill-stats { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
+  .bill-stats li { display: grid; }
+  /* the numbers in lights sit on a dark marquee panel */
+  .bill-stats li { --bulb: clamp(4px, 0.42vw, 6px); padding: 14px 16px 12px; border-radius: 12px; background: #1d2160; box-shadow: inset 0 0 0 1px rgb(242 179 92 / 0.35); --text-rgb: 246 239 230; }
+  .bill-stats span { margin-top: 10px; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(246 239 230 / 0.7); }
+
+  .bill {
+    position: relative; padding: clamp(28px, 4vw, 56px) clamp(22px, 4vw, 60px) clamp(28px, 3.4vw, 44px);
+    background: #fffaf1; border-radius: 6px; color: #2a2240;
+    box-shadow: 0 40px 90px -50px rgb(42 34 64 / 0.45), 0 0 0 1px rgb(42 34 64 / 0.08);
+    outline: 1px solid rgb(185 70 111 / 0.35); outline-offset: -12px;
+  }
+  .bill-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 3px double rgb(42 34 64 / 0.3); font-size: 0.72rem; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 600; }
+  .bill-orn { color: var(--accent); letter-spacing: 0.4em; }
+  .bill-cap { margin-top: 26px; text-align: center; font-family: var(--serif); font-style: italic; font-size: clamp(1.6rem, 2.6vw, 2.3rem); color: #8f2f55; }
+  .roles { margin-top: 18px; }
+  .role { position: relative; display: grid; gap: 4px; padding: 16px 12px; border-radius: 10px; transition: background-color 0.5s; }
+  .role::before { content: ''; position: absolute; inset: 0; border-radius: 10px; background: radial-gradient(260px 90px at var(--mx, 50%) 50%, rgb(229 154 58 / 0.2), transparent 70%); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  .role:hover::before { opacity: 1; }
+  .r-line { display: flex; align-items: baseline; gap: 14px; }
+  .r-prod { font-family: var(--serif); font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.1; transition: color 0.4s; }
+  .role:hover .r-prod { color: #8f2f55; }
+  .r-lead { flex: 1 1 24px; min-width: 24px; height: 1px; transform-origin: 0 50%; background: radial-gradient(circle, rgb(42 34 64 / 0.5) 1px, transparent 1.5px) 0 50% / 8px 4px repeat-x; align-self: center; margin-top: 0.5em; }
+  .r-as { font-family: var(--serif); font-style: italic; font-size: clamp(1.1rem, 1.6vw, 1.4rem); color: #b9466f; text-align: right; white-space: nowrap; }
+  .r-note { font-size: 0.82rem; color: rgb(42 34 64 / 0.62); max-width: 38rem; }
+  .bill-foot { margin-top: 18px; padding-top: 16px; border-top: 3px double rgb(42 34 64 / 0.3); text-align: center; font-family: var(--serif); font-style: italic; color: rgb(42 34 64 / 0.6); }
+  @media (max-width: 900px) {
+    .bill-grid { grid-template-columns: 1fr; }
+    .bill-side { position: static; }
+    .r-line { flex-wrap: wrap; gap: 2px 12px; }
+    .r-lead { display: none; }
+    .r-as { text-align: left; flex-basis: 100%; white-space: normal; }
+  }
+
+  /* ================================================================ upcoming */
+  .next .tix-list { justify-items: start; }
+
+  /* ================================================================ the ghost light */
+  .ghost { position: relative; isolation: isolate; overflow: hidden; min-height: max(100svh, 680px); display: flex; align-items: center; background: linear-gradient(180deg, #121540 0%, #0d0f33 68%, #08091f 100%); }
+  .ghost-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+  .lamp { position: absolute; right: 16%; bottom: 7%; height: 80%; aspect-ratio: 200 / 720; z-index: -1; pointer-events: none; will-change: transform; }
+  .lamp svg { width: 100%; height: 100%; overflow: visible; }
+  :global(html.js-motion) .lamp { --lit: 0; }
+  .lamp-bulb { opacity: calc(0.3 + var(--lit, 1) * 0.7); transition: opacity 0.08s; }
+  .ghost-copy { position: relative; padding-block: clamp(110px, 14vh, 160px); }
+  .ghost-copy > * { max-width: 34rem; }
+  .ghost-copy .h2 { margin-top: 18px; }
+  .ghost-copy .h2 :global(em) { white-space: nowrap; }
+  .ghost-p { margin-top: 22px; color: var(--text-dim); font-size: 1.08rem; }
+  .ghost-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
+  @media (max-width: 900px) {
+    .ghost { align-items: end; }
+    .lamp { right: -2%; bottom: auto; top: 6%; height: 52%; }
+    .ghost-copy { padding-top: 46svh; padding-bottom: 80px; }
+  }
+</style>

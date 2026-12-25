@@ -1,0 +1,521 @@
+---
+/**
+ * One evening, kept. Continues the Performances page's theatre night: the ticket you opened there, its stub
+ * torn off and lying beside it, stamped "Performed", under a follow-spot (her signature shows as a watermark
+ * where the light falls). Then the evening's running order as a stage manager's cue sheet (each cue light
+ * goes from standby to GO as you reach it), the video in a proscenium, the credits as a programme, the
+ * original announcement beside the box office, and the other evenings as tickets (they tear when opened).
+ * Behaviour: scripts/evening.ts (cue lights, tear + stamp, tilt, watermark); stage.ts (other tickets).
+ * The little theatre round the video and the cue lights are pictures of 3D models (public/stage, data/stage.json:
+ * the theatre's window where the video plays); the ticket, programme and cards are printed on grained paper.
+ */
+import { Picture, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Signature from '../../components/Signature.astro';
+import { events, parts, isPast } from '../../lib/content';
+import { img, hasImg, renderProse } from '../../lib/assets';
+import { readEvening } from '../../lib/evening';
+import candlesArt from '../../assets/photos/candles-art.jpg';
+
+export function getStaticPaths() {
+  return events.map((e, i) => ({ params: { slug: e.slug }, props: { i } }));
+}
+const { i } = Astro.props as { i: number };
+const e = events[i];
+const p = parts(e.start)!;
+const pEnd = e.end ? parts(e.end) : null;
+const past = isPast(e.end || e.start);
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// the same ticket wording as on the Performances page
+const MONTH_TAIL = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}$/i;
+const ticketOf = (x: (typeof events)[number]) => {
+  const [head, ...rest] = x.title.split(' | ');
+  return {
+    title: head.replace(/\s*ft\.?\s+Ilysia Pierce\s*$/i, '').trim(),
+    withWho: rest.map((s) => s.trim()).find((s) => s && !MONTH_TAIL.test(s)) ?? null,
+    image: hasImg(x.image) ? img(x.image!) : /candles/i.test(x.title) ? candlesArt : null,
+  };
+};
+const t = ticketOf(e);
+// numbered in order of the evenings, as on the Performances page (past and upcoming counted apart)
+const sameKind = events.filter((x) => isPast(x.end || x.start) === past);
+const no = sameKind.length - sameKind.indexOf(e);
+
+const { lead, cues, rest } = readEvening(e.html, e.start, e.end);
+const leadHtml = lead ? await renderProse(lead.html) : null;
+const restHtml = await Promise.all(rest.filter((x) => x.kind === 'html').map((x) => renderProse((x as { html: string }).html)));
+const video = rest.find((x) => x.kind === 'video') as { kind: 'video'; id: string } | undefined;
+const credits = rest.filter((x) => x.kind === 'credits') as Array<{ kind: 'credits'; groups: Array<{ title?: string; rows: Array<{ role?: string; name: string }> }> }>;
+const groups = credits.flatMap((c) => c.groups);
+
+const timeSpan = p.time ? (pEnd?.time && pEnd.time !== p.time ? `${p.time} – ${pEnd.time}` : p.time) : null;
+const place = [e.venue, e.address].filter(Boolean).join(', ');
+const mapUrl = place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null;
+const org = e.organizer as { name?: string; url?: string; email?: string; phone?: string } | null;
+
+const others = await Promise.all(events.filter((x) => x !== e).map(async (x) => {
+  const o = ticketOf(x);
+  const q = parts(x.start)!;
+  return { slug: x.slug, ...o, q, thumb: o.image ? (await getImage({ src: o.image, width: 420, format: 'webp', quality: 72 })).src : null };
+}));
+import ST from '../../data/stage.json';
+const TW = ST.theatre.window, TP = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+const box = (b: number[]) => `left:${TP(b[0], ST.theatre.w)};top:${TP(b[1], ST.theatre.h)};width:${TP(b[2] - b[0], ST.theatre.w)};height:${TP(b[3] - b[1], ST.theatre.h)}`;
+const theatreWin = box(TW), theatreBack = box(ST.theatre.opening);
+---
+<Base title={`${e.title} · Ilysia Pierce`} description={`${p.month} ${p.d}, ${p.y}${e.venue ? ' — ' + e.venue : ''}. ${e.title}.`} footerCta={false}>
+  <article class="ev" data-evening>
+    <!-- ============================================================ your ticket, under the follow-spot -->
+    <section class="ev-stage night" aria-labelledby="ev-title">
+      <div class="spot" data-spot aria-hidden="true"></div>
+      <div class="foots" aria-hidden="true"></div>
+      <div class="container ev-top">
+        <a class="back-link" href="/performances/" data-hero-in>← All performances</a>
+        <span class="ev-run" data-hero-in>{past ? 'This evening has passed' : 'Coming up'}</span>
+      </div>
+
+      <div class="container ev-ticket-wrap" data-hero-in>
+        <div class="ev-ticket" data-ev-ticket>
+          <div class="et-keep" data-ev-tilt>
+            <div class="et-art">
+              {t.image ? <Picture src={t.image} formats={['webp']} widths={[480, 800, 1100]} sizes="(max-width: 900px) 90vw, 360px" alt="" loading="eager" /> : <span class="et-ph">✦</span>}
+            </div>
+            <div class="et-main" data-ev-main>
+              <p class="et-kicker">Performance № {pad2(no)} · {p.mon} {p.y}</p>
+              <h1 id="ev-title" class="et-title">{t.title}</h1>
+              {t.withWho && <p class="et-with">with {t.withWho}</p>}
+              <dl class="et-meta">
+                <div><dt>Date</dt><dd>{p.day}, {p.month} {p.d}, {p.y}</dd></div>
+                {timeSpan && <div><dt>Time</dt><dd>{timeSpan}</dd></div>}
+                {e.venue && <div><dt>Venue</dt><dd>{e.venue}</dd></div>}
+              </dl>
+              <span class="et-mark" data-ev-mark aria-hidden="true"><Signature /></span>
+            </div>
+            <span class="et-glare" data-ev-glare aria-hidden="true"></span>
+            {past && <span class="stamp half-a" aria-hidden="true">Performed<small>{p.mon} {p.d} · {p.y}</small></span>}
+          </div>
+          <div class="et-stub" aria-hidden="true">
+            <span class="et-admit">Admit one</span>
+            <span class="et-d">{p.d}</span>
+            <span class="et-my">{p.mon} {p.y}</span>
+            <span class="et-code"></span>
+            <span class="et-serial">№ 00{no}</span>
+            {past && <span class="stamp half-b">Performed<small>{p.mon} {p.d} · {p.y}</small></span>}
+          </div>
+        </div>
+      </div>
+
+      {leadHtml && <div class="container ev-lead" data-hero-in><div class="prose" set:html={leadHtml} /></div>}
+      <div class="container ev-cta" data-hero-in>
+        {video && <a class="btn btn-gold" href="#watch" data-ev-jump data-cursor="link">Watch the night</a>}
+        <a class:list={['btn', video ? 'btn-ghost' : 'btn-gold']} href="#running" data-ev-jump data-cursor="link">The running order ↓</a>
+      </div>
+    </section>
+
+    <!-- ============================================================ the running order -->
+    <section id="running" class="cues night" aria-labelledby="cues-title">
+      <div class="container cues-grid">
+        <div class="cues-head">
+          <span class="eyebrow" data-reveal>The running order</span>
+          <h2 id="cues-title" class="h2" data-split>How the evening <em>unfolded</em></h2>
+          <p class="cues-sheet" data-reveal>Cue sheet · {p.day}, {p.month} {p.d}, {p.y}{e.venue && ` · ${e.venue}`}</p>
+        </div>
+        <ol class="cue-list">
+          {cues.map((c, k) => (
+            <li class="cue" data-cue>
+              <span class="lamp" aria-hidden="true"><img class="l-sb" src="/stage/cue-standby.webp" alt="" width="64" height="64" /><img class="l-go" src="/stage/cue-go.webp" alt="" width="64" height="64" /><i></i></span>
+              <span class="cue-n" aria-hidden="true">Cue {k + 1}<b>Go</b></span>
+              <p class="cue-t"><time>{c.time}</time>{c.zone && <small>{c.zone}</small>}</p>
+              <div class="cue-b">
+                <p class="cue-l">{c.label}</p>
+                {c.note.map((n) => <p class="cue-note">{n}</p>)}
+                {c.zones.length > 0 && <ul class="cue-z">{c.zones.map((z) => <li>{z}</li>)}</ul>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================ from the night -->
+    {video && (
+      <section id="watch" class="screen night" aria-labelledby="watch-title">
+        <div class="container screen-head">
+          <span class="eyebrow" data-reveal>From the night</span>
+          <h2 id="watch-title" class="h2" data-split>Watch the <em>performance</em></h2>
+        </div>
+        <div class="container prosc-wrap">
+          <!-- a gilt proscenium with velvet drapes and footlights (a picture of a 3D model); the video plays in its opening -->
+          <div class="prosc" style={`--tw:${ST.theatre.w};--th:${ST.theatre.h}`}>
+            <span class="prosc-back" style={theatreBack} aria-hidden="true"></span>
+            <div class="prosc-in" style={theatreWin}><div class="yt" data-youtube={video.id} data-title={t.title}></div></div>
+            <img class="prosc-img" src="/stage/theatre-1400.webp" srcset="/stage/theatre-1400.webp 1400w, /stage/theatre.webp 2000w" sizes="(max-width: 760px) 168vw, min(1500px, 100vw - 24px)" alt="" width={ST.theatre.w} height={ST.theatre.h} loading="lazy" decoding="async" data-ev-theatre />
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- ============================================================ the programme -->
+    {groups.length > 0 && (
+      <section class="company" aria-labelledby="company-title">
+        <div class="container">
+          <div class="prog" data-reveal>
+            <p class="prog-k">Programme</p>
+            <h2 id="company-title" class="prog-title">{t.title}</h2>
+            <p class="prog-sub">{[t.withWho, `${p.month} ${p.d}, ${p.y}`].filter(Boolean).join(' · ')}</p>
+            <span class="prog-orn" aria-hidden="true">✦</span>
+            <div class="prog-cols">
+              {groups.map((g) => (
+                <div class="pg-group">
+                  {g.title && <h3 class="pg-gt">{g.title}</h3>}
+                  <dl>
+                    {g.rows.map((r) => (r.role
+                      ? <div class="row"><dt>{r.role}</dt><dd>{r.name}</dd></div>
+                      : <div class="row full"><dd>{r.name}</dd></div>))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- ============================================================ as it was announced + the box office -->
+    <section class="info" aria-labelledby="box-title">
+      <div class:list={['container', 'info-grid', { solo: !restHtml.length }]}>
+        {restHtml.length > 0 && (
+          <div class="invite">
+            <span class="eyebrow" data-reveal>As it was announced</span>
+            <div class="invite-card" data-reveal>
+              {restHtml.map((h) => <div class="prose" set:html={h} />)}
+            </div>
+          </div>
+        )}
+        <aside class="box" data-reveal>
+          <div class="box-arch"><span id="box-title">Box office</span></div>
+          <dl class="box-dl">
+            <div><dt>Date</dt><dd>{p.day}, {p.month} {p.d}, {p.y}</dd></div>
+            {timeSpan && <div><dt>Time</dt><dd>{timeSpan}</dd></div>}
+            {e.venue && <div><dt>Venue</dt><dd>{e.venue}</dd></div>}
+            {e.address && <div><dt>Address</dt><dd>{e.address}</dd></div>}
+            {org?.name && <div><dt>Presented by</dt><dd>{org.url ? <a href={org.url} target="_blank" rel="noopener">{org.name} ↗</a> : org.name}</dd></div>}
+            {org?.phone && <div><dt>Phone</dt><dd><a href={`tel:${org.phone}`}>{org.phone}</a></dd></div>}
+            {org?.email && <div><dt>Email</dt><dd><a href={`mailto:${org.email}`}>{org.email}</a></dd></div>}
+          </dl>
+          {(mapUrl || e.website) && (
+            <div class="box-links">
+              {mapUrl && <a class="listen-chip" href={mapUrl} target="_blank" rel="noopener">Open in Maps</a>}
+              {e.website && <a class="listen-chip" href={e.website} target="_blank" rel="noopener">Event website</a>}
+            </div>
+          )}
+          {past && <p class="box-note">This evening has passed — the details are kept as they were announced.</p>}
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================================================ other evenings -->
+    <section class="others night" aria-labelledby="others-title">
+      <div class="container">
+        <span class="eyebrow" data-reveal>Other evenings</span>
+        <h2 id="others-title" class="h2" data-split>More nights to <em>remember</em></h2>
+        <ul class="mini-tix">
+          {others.map((o) => (
+            <li>
+              <a class="mini" href={`/performances/${o.slug}/`} data-ticket data-cursor-label="Open">
+                <span class="mini-art">{o.thumb ? <img src={o.thumb} alt="" loading="lazy" decoding="async" /> : <span class="et-ph">✦</span>}</span>
+                <span class="mini-main">
+                  <span class="mini-k">{o.q.mon} {o.q.d}, {o.q.y}</span>
+                  <span class="mini-t">{o.title}</span>
+                  {o.withWho && <span class="mini-w">with {o.withWho}</span>}
+                </span>
+                <span class="mini-stub" aria-hidden="true"><b>{o.q.d}</b>{o.q.mon}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="others-cta">
+          <a class="btn btn-gold" href="/contact/?topic=performance" data-cursor="link">Book Ilysia</a>
+          <a class="btn btn-ghost" href="/performances/" data-cursor="link">All performances</a>
+        </div>
+      </div>
+    </section>
+  </article>
+</Base>
+
+<style>
+  /* paper grain for the ticket, programme and cards (a faint transparent layer of fibres; public/scrap) */
+  .ev { --grain: url('/scrap/grain.webp') 0 0 / 256px 256px; }
+  /* ================================================================ the stage + your ticket */
+  .ev-stage {
+    position: relative; isolation: isolate; overflow: clip; min-height: 100svh;
+    padding: clamp(104px, 12vh, 130px) 0 clamp(70px, 9vh, 110px);
+    background: radial-gradient(80% 60% at 50% 100%, #2c2f84 0%, transparent 70%), linear-gradient(#141744, #1d2160 60%, #23277a);
+  }
+  .spot {
+    position: absolute; left: 50%; top: 44%; z-index: -1; width: min(1200px, 120vw); aspect-ratio: 1.5; translate: -50% -50%; pointer-events: none;
+    border-radius: 50%; background: radial-gradient(closest-side, rgb(255 236 200 / 0.2), rgb(255 220 170 / 0.08) 55%, transparent);
+  }
+  .foots {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 90px; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(14px 10px at 50% 100%, rgb(255 214 150 / 0.9), transparent) 0 100% / 90px 24px repeat-x,
+      linear-gradient(to top, rgb(255 190 110 / 0.18), transparent);
+  }
+  .ev-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .ev-run { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
+  .ev-ticket-wrap { margin-top: clamp(28px, 5vh, 56px); perspective: 1400px; }
+  .ev-ticket { position: relative; width: min(1060px, 100%); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) 21%; }
+
+  /* the part you keep: art | details, its right edge perforated where the stub tore off */
+  .et-keep {
+    position: relative; display: grid; grid-template-columns: 34% minmax(0, 1fr); min-height: 380px;
+    color: #2a2240; background: var(--grain), #fbf4e8; border-radius: 20px 6px 6px 20px; will-change: transform; transform-style: flat;
+    -webkit-mask: radial-gradient(circle at 100% 50%, #0000 3.5px, #000 4px) right / 9px 11px repeat-y, linear-gradient(#000, #000) left / calc(100% - 9px) 100% no-repeat;
+            mask: radial-gradient(circle at 100% 50%, #0000 3.5px, #000 4px) right / 9px 11px repeat-y, linear-gradient(#000, #000) left / calc(100% - 9px) 100% no-repeat;
+    box-shadow: 0 50px 80px -40px rgb(0 0 0 / 0.7);
+  }
+  .et-art { position: relative; overflow: hidden; border-radius: 20px 0 0 20px; background: #2a2240; }
+  .et-art :global(picture), .et-art :global(img) { display: block; width: 100%; height: 100%; }
+  .et-art :global(img) { object-fit: cover; }
+  .et-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 55%, rgb(251 244 232 / 0.95)), linear-gradient(0deg, rgb(42 34 64 / 0.3), transparent 50%); }
+  .et-ph { display: grid; place-items: center; height: 100%; color: #f2b35c; font-size: 2.4rem; }
+  .et-main { position: relative; display: flex; flex-direction: column; padding: clamp(26px, 3vw, 44px) clamp(26px, 3.4vw, 52px); }
+  .et-kicker { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #b9466f; font-weight: 600; }
+  .et-title { margin-top: 14px; font-family: var(--serif); font-weight: 400; font-size: clamp(2.2rem, 4.2vw, 4rem); line-height: 0.98; letter-spacing: -0.02em; }
+  .et-with { margin-top: 10px; font-family: var(--serif); font-style: italic; font-size: clamp(1.1rem, 1.6vw, 1.35rem); color: rgb(42 34 64 / 0.72); }
+  .et-meta { display: flex; flex-wrap: wrap; gap: 12px 30px; margin: auto 0 0; padding-top: 26px; font-size: 0.9rem; }
+  .et-meta dt { font-size: 0.64rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(42 34 64 / 0.55); }
+  .et-meta dd { margin: 3px 0 0; }
+  /* her signature, printed faintly into the paper: it shows where the light falls (scripts/evening.ts) */
+  .et-mark {
+    position: absolute; right: 6%; bottom: 14%; width: 46%; max-width: 300px; color: #b9466f; opacity: 0.07; pointer-events: none;
+    -webkit-mask-image: radial-gradient(circle var(--wr, 0px) at var(--wx, 50%) var(--wy, 50%), #000, transparent);
+    mask-image: radial-gradient(circle var(--wr, 0px) at var(--wx, 50%) var(--wy, 50%), #000, transparent);
+  }
+  .et-mark.is-lit { opacity: 0.32; }
+  .et-mark :global(svg) { width: 100%; height: auto; }
+  html:not(.js-motion) .et-mark { -webkit-mask-image: none; mask-image: none; opacity: 0.08; }
+  .et-glare { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity 0.5s; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%); background-size: 250% 100%; background-position: var(--gx, 50%) 0; }
+  .ev-ticket:hover .et-glare { opacity: 1; }
+  html.low-gfx .et-glare { display: none; }
+
+  /* the torn-off stub, lying where it fell */
+  .et-stub {
+    position: relative; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 18px 12px 18px 26px;
+    background: var(--grain), linear-gradient(160deg, #c2557d, #8f2f55); color: #fff3e6; text-align: center; border-radius: 6px 20px 20px 6px;
+    -webkit-mask: radial-gradient(circle at 0 50%, #0000 3.5px, #000 4px) left / 9px 11px repeat-y, linear-gradient(#000, #000) right / calc(100% - 9px) 100% no-repeat;
+            mask: radial-gradient(circle at 0 50%, #0000 3.5px, #000 4px) left / 9px 11px repeat-y, linear-gradient(#000, #000) right / calc(100% - 9px) 100% no-repeat;
+    transform-origin: 0 50%; box-shadow: 0 40px 60px -36px rgb(0 0 0 / 0.75);
+  }
+  .et-admit { position: absolute; left: 8px; top: 50%; transform: translate(-50%, -50%) rotate(-90deg) translateY(50%); font-size: 0.6rem; letter-spacing: 0.34em; text-transform: uppercase; white-space: nowrap; opacity: 0.85; }
+  .et-d { font-family: var(--serif); font-size: clamp(3.6rem, 5.4vw, 5.2rem); line-height: 0.85; color: #ffe2a3; }
+  .et-my { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; }
+  .et-code { width: 70%; height: 34px; margin-top: 10px; background: repeating-linear-gradient(90deg, #fff3e6 0 2px, transparent 2px 4px, #fff3e6 4px 5px, transparent 5px 9px, #fff3e6 9px 12px, transparent 12px 14px); opacity: 0.75; }
+  .et-serial { font-size: 0.62rem; letter-spacing: 0.2em; opacity: 0.75; }
+  /* torn: the default (no JS / reduced motion); with motion it tears on arrival */
+  .et-stub { transform: translate(30px, 58px) rotate(8deg); }
+  html.js-motion .ev-ticket:not(.is-torn) .et-stub { transform: none; }
+  .ev-ticket.is-torn .et-stub { animation: tear 0.95s cubic-bezier(0.45, 0, 0.3, 1) both; }
+  @keyframes tear { 0% { transform: none; } 22% { transform: translate(12px, 2px) rotate(2.5deg); } 100% { transform: translate(30px, 58px) rotate(8deg); } }
+  .ev-ticket.is-torn .et-keep { animation: tug 0.3s ease-out; }
+  .ev-ticket.was-torn .et-stub, .ev-ticket.was-torn .et-keep, .ev-ticket.was-torn .stamp { animation: none; }
+  @keyframes tug { 35% { translate: -6px 0; rotate: -0.5deg; } 100% { translate: 0 0; rotate: 0deg; } }
+
+  .stamp {
+    position: absolute; z-index: 2; pointer-events: none;
+    display: grid; justify-items: center; padding: 8px 18px 6px;
+    border: 3px double rgb(185 70 111 / 0.85); border-radius: 10px; color: rgb(185 70 111 / 0.88);
+    font-weight: 800; font-size: clamp(1.1rem, 2vw, 1.6rem); letter-spacing: 0.22em; text-transform: uppercase; line-height: 1.1;
+    rotate: -12deg; translate: -50% -50%; mix-blend-mode: multiply; opacity: 0.9;
+    -webkit-mask: url('/scrap/ink.webp') 50% 50% / cover; mask: url('/scrap/ink.webp') 50% 50% / cover;   /* inked by hand */
+  }
+  .stamp small { font-size: 0.5em; letter-spacing: 0.18em; font-weight: 700; }
+  html.low-gfx .stamp { mix-blend-mode: normal; }
+  /* stamped across the perforation, so the stub takes half of it when it tears off */
+  .stamp.half-a { left: 100%; top: 70%; }
+  .stamp.half-b { left: 0; top: 70%; color: rgb(70 12 38 / 0.6); border-color: rgb(70 12 38 / 0.55); mix-blend-mode: normal; }
+  html.js-motion .ev-ticket:not(.is-stamped) .stamp { opacity: 0; scale: 2.4; }
+  .ev-ticket.is-stamped .stamp { animation: thump 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  @keyframes thump { from { opacity: 0; scale: 2.4; } to { opacity: 0.9; scale: 1; } }
+
+  .ev-lead { margin-top: clamp(80px, 10vh, 110px); text-align: center; }
+  .ev-lead .prose { max-width: 44rem; margin-inline: auto; color: var(--text); }
+  .ev-lead :global(:is(h3, h4, p)) { font-family: var(--serif); font-weight: 400; font-size: clamp(1.4rem, 2.3vw, 2rem); line-height: 1.32; letter-spacing: -0.01em; color: var(--text); padding: 0; background: none; border: 0; }
+  .ev-lead :global(strong) { font-weight: 400; color: var(--accent); }
+  .ev-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 34px; }
+
+  @media (max-width: 900px) {
+    .ev-ticket { grid-template-columns: 1fr; }
+    .et-keep {
+      grid-template-columns: 1fr; min-height: 0; border-radius: 20px 20px 6px 6px;
+      -webkit-mask: radial-gradient(circle at 50% 100%, #0000 3.5px, #000 4px) bottom / 11px 9px repeat-x, linear-gradient(#000, #000) top / 100% calc(100% - 9px) no-repeat;
+              mask: radial-gradient(circle at 50% 100%, #0000 3.5px, #000 4px) bottom / 11px 9px repeat-x, linear-gradient(#000, #000) top / 100% calc(100% - 9px) no-repeat;
+    }
+    .et-art { aspect-ratio: 16 / 8; border-radius: 20px 20px 0 0; }
+    .et-art::after { background: linear-gradient(0deg, rgb(251 244 232 / 0.95), transparent 45%); }
+    .et-stub {
+      grid-template-columns: auto auto 1fr; align-items: center; justify-items: start; gap: 4px 16px; padding: 18px 22px; text-align: left; border-radius: 6px 6px 20px 20px;
+      -webkit-mask: radial-gradient(circle at 50% 0, #0000 3.5px, #000 4px) top / 11px 9px repeat-x, linear-gradient(#000, #000) bottom / 100% calc(100% - 9px) no-repeat;
+              mask: radial-gradient(circle at 50% 0, #0000 3.5px, #000 4px) top / 11px 9px repeat-x, linear-gradient(#000, #000) bottom / 100% calc(100% - 9px) no-repeat;
+      transform-origin: 50% 0; transform: translate(10px, 26px) rotate(-4deg); width: 88%; justify-self: center;
+    }
+    @keyframes tear { 0% { transform: none; } 22% { transform: translate(2px, 8px) rotate(-1deg); } 100% { transform: translate(10px, 26px) rotate(-4deg); } }
+    .et-admit { position: static; transform: none; grid-column: 1 / -1; }
+    .et-d { font-size: 3rem; }
+    .et-code { grid-column: 3; grid-row: 2; justify-self: end; width: 100%; max-width: 120px; margin: 0; }
+    .et-serial { display: none; }
+    .stamp.half-a { left: 72%; top: 100%; }
+    .stamp.half-b { left: calc((72% - 6%) / 0.88); top: 0; }
+    .et-mark { width: 60%; bottom: 10%; }
+  }
+
+  /* ================================================================ the running order */
+  .cues { padding-block: clamp(100px, 12vw, 170px); background: linear-gradient(#23277a, #1a1d58); }
+  .cues-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 6vw, 90px); }
+  @media (min-width: 1000px) { .cues-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .cues-head { position: sticky; top: 130px; } }
+  .cues-head .h2 { margin-top: 18px; }
+  .cues-sheet { margin-top: 24px; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
+  .cue-list { border-top: 1px solid var(--line); }
+  .cue {
+    display: grid; grid-template-columns: 28px minmax(84px, auto) minmax(0, 1fr); column-gap: clamp(16px, 2.4vw, 34px); align-items: baseline;
+    padding: clamp(26px, 3.4vw, 40px) 0; border-bottom: 1px solid var(--line);
+  }
+  /* a stage manager's cue light (pictures of a 3D lamp): red on standby, green on GO, with its glow */
+  .lamp { position: relative; align-self: center; grid-row: 1 / span 2; width: 30px; height: 30px; }
+  .lamp img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lamp .l-go { transition: opacity 0.35s; }
+  .lamp i { position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(closest-side, rgb(61 220 132 / 0.5), rgb(61 220 132 / 0.15) 60%, transparent); opacity: 1; transition: opacity 0.35s; pointer-events: none; }
+  html.js-motion .cue:not(.is-go) .lamp .l-go { opacity: 0; }
+  .cue-n { grid-column: 2; font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
+  .cue-n b { margin-left: 10px; color: #3ddc84; font-weight: 700; transition: opacity 0.35s; }
+  .cue-t { grid-column: 2; grid-row: 2; font-family: var(--serif); font-size: clamp(2rem, 3.4vw, 3rem); line-height: 1; color: var(--accent); white-space: nowrap; transition: color 0.5s; }
+  .cue-t small { display: block; margin-top: 6px; font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
+  .cue-b { grid-column: 3; grid-row: 1 / span 2; align-self: center; transition: opacity 0.6s; }
+  .cue-l { font-family: var(--serif); font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.15; color: var(--text); }
+  .cue-note { margin-top: 6px; font-family: var(--serif); font-style: italic; font-size: 1.1rem; color: var(--text-dim); }
+  .cue-z { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .cue-z li { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 0.8rem; color: var(--text-dim); }
+  /* standby until the cue is reached (only with motion; otherwise every cue shows as called) */
+  html.js-motion .cue:not(.is-go) .lamp i { opacity: 0; }
+  html.js-motion .cue:not(.is-go) .cue-n b { opacity: 0; }
+  html.js-motion .cue:not(.is-go) .cue-t { color: rgb(var(--text-rgb) / 0.35); }
+  html.js-motion .cue:not(.is-go) .cue-b { opacity: 0.4; }
+  @media (max-width: 560px) {
+    .cue { grid-template-columns: 22px minmax(0, 1fr); row-gap: 6px; }
+    .cue-t { white-space: normal; }
+    .cue-b { grid-column: 2; grid-row: 3; }
+    .lamp { grid-row: 1 / span 2; }
+  }
+
+  /* ================================================================ the proscenium */
+  .screen { padding-block: clamp(90px, 11vw, 160px) clamp(110px, 12vw, 170px); background: radial-gradient(70% 60% at 50% 60%, #2b2f80, #1a1d58 70%); }
+  .screen-head { margin-bottom: clamp(40px, 5vw, 70px); }
+  .screen-head .h2 { margin-top: 18px; }
+  /* the theatre is wider than the column (its frame takes room); on phones its sides are cut so the video stays big */
+  .prosc-wrap { display: flex; justify-content: center; }
+  .prosc { position: relative; flex: none; width: min(1500px, calc(100vw - 24px)); aspect-ratio: var(--tw) / var(--th); }
+  .prosc-in { position: absolute; z-index: 1; background: #0d0b1e; }
+  /* the dark stage behind the drapes, a soft pool of light where the video plays */
+  .prosc-back { position: absolute; z-index: 0; background: radial-gradient(60% 55% at 50% 58%, #3a2850, #1a1230 62%, #0c0918); }
+  .prosc :global(.yt) { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 2px; box-shadow: none; }
+  .prosc-img { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; max-width: none; pointer-events: none; filter: drop-shadow(0 40px 50px rgb(0 0 0 / 0.45)); }
+  :global(html.low-gfx) .prosc-img { filter: none; }
+  @media (max-width: 760px) {
+    .prosc-wrap { overflow: hidden; padding-inline: 0; }
+    .prosc { width: 168vw; }
+  }
+
+  /* ================================================================ the programme */
+  .company { padding-block: clamp(90px, 11vw, 160px) clamp(40px, 6vw, 80px); background: radial-gradient(60% 60% at 50% 0%, rgb(var(--accent-rgb) / 0.08), transparent 70%), var(--bg); }
+  .prog {
+    position: relative; max-width: 980px; margin-inline: auto; padding: clamp(40px, 6vw, 80px) clamp(24px, 6vw, 80px); text-align: center;
+    background: var(--grain), linear-gradient(#fdf8ef, #f8eedd); color: var(--text); border-radius: 4px;
+    box-shadow: 0 50px 80px -60px rgb(42 34 64 / 0.5), 0 0 0 1px rgb(42 34 64 / 0.06);
+  }
+  .prog::before { content: ''; position: absolute; inset: 14px; border: 1px solid rgb(140 45 82 / 0.28); box-shadow: inset 0 0 0 4px #fdf8ef, inset 0 0 0 5px rgb(140 45 82 / 0.18); pointer-events: none; }
+  .prog-k { font-size: 0.7rem; letter-spacing: 0.34em; text-transform: uppercase; color: #8c2d52; }
+  .prog-title { margin-top: 16px; font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 4vw, 3.6rem); line-height: 1.02; letter-spacing: -0.02em; }
+  .prog-sub { margin-top: 12px; font-family: var(--serif); font-style: italic; font-size: 1.2rem; color: var(--text-dim); }
+  .prog-orn { display: block; margin-top: 16px; color: #b9466f; }
+  .prog-cols { margin-top: 30px; text-align: left; }
+  @media (min-width: 860px) { .prog-cols { columns: 2; column-gap: clamp(40px, 5vw, 70px); } }
+  .pg-group { break-inside: avoid; padding-top: 20px; }
+  .pg-gt { margin-bottom: 8px; font-family: var(--sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: #6c58ad; text-align: center; }
+  .pg-group dl { margin: 0; }
+  .row { display: grid; grid-template-columns: auto minmax(16px, 1fr) auto; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 0.9rem; line-height: 1.4; }
+  .row::before { content: ''; grid-column: 2; grid-row: 1; border-bottom: 1px dotted rgb(42 34 64 / 0.3); translate: 0 -5px; }
+  .row dt { grid-column: 1; grid-row: 1; color: var(--text-dim); max-width: 24ch; }
+  .row dd { grid-column: 3; grid-row: 1; margin: 0; font-weight: 500; text-align: right; max-width: 24ch; }
+  .row.full { display: block; text-align: center; }
+  .row.full::before { display: none; }
+  .row.full dd { text-align: center; max-width: none; }
+  @media (max-width: 560px) {
+    .row { display: block; text-align: center; padding: 6px 0; }
+    .row::before { display: none; }
+    .row dt { max-width: none; font-size: 0.8rem; }
+    .row dd { text-align: center; max-width: none; }
+  }
+
+  /* ================================================================ as announced + box office */
+  .info { padding-block: clamp(60px, 8vw, 110px) clamp(100px, 12vw, 160px); background: var(--bg); }
+  .info-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(36px, 5vw, 80px); align-items: start; max-width: 1180px; }
+  @media (min-width: 960px) { .info-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .info-grid.solo { grid-template-columns: minmax(0, 560px); justify-content: center; } }
+  .invite-card {
+    margin-top: 22px; padding: clamp(30px, 4vw, 54px); text-align: center; border-radius: 6px;
+    background: var(--grain), linear-gradient(#fffdf9, #fbf3e6); box-shadow: 0 40px 70px -50px rgb(42 34 64 / 0.5), 0 0 0 1px rgb(42 34 64 / 0.07);
+  }
+  .invite-card .prose { max-width: none; }
+  .invite-card .prose + .prose { margin-top: 1.3em; padding-top: 1.3em; border-top: 1px dashed rgb(42 34 64 / 0.16); }
+  .invite-card :global(:is(h3, h4, h5, h6)) {
+    margin: 0; padding: 0; border: 0; background: none; font-family: var(--serif); font-weight: 400; font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.4; color: var(--text);
+  }
+  .box { position: relative; padding: 0 clamp(22px, 3vw, 36px) clamp(26px, 3vw, 36px); border-radius: 200px 200px 16px 16px; background: linear-gradient(#2a2252, #1d2160); color: #f6efe6; box-shadow: 0 40px 70px -40px rgb(29 33 96 / 0.6); }
+  .box-arch {
+    display: grid; place-items: center; height: 150px; margin-inline: calc(-1 * clamp(22px, 3vw, 36px)); border-radius: 200px 200px 0 0;
+    background: repeating-linear-gradient(90deg, transparent 0 15px, rgb(242 179 92 / 0.38) 15px 17px), radial-gradient(70% 90% at 50% 100%, rgb(242 179 92 / 0.22), transparent 70%);
+    border-bottom: 3px solid rgb(242 179 92 / 0.6);
+  }
+  .box-arch span { padding: 8px 18px; border-radius: 6px; background: #1d2160; border: 1px solid rgb(242 179 92 / 0.7); color: #f2b35c; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; }
+  .box-dl { margin: 14px 0 0; }
+  .box-dl div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 13px 0; border-bottom: 1px solid rgb(246 239 230 / 0.14); font-size: 0.92rem; }
+  .box-dl dt { color: rgb(246 239 230 / 0.6); }
+  .box-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .box-dl a { color: #f2b35c; }
+  .box-dl a:hover { color: #ffd99e; }
+  .box-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .box .listen-chip { color: #f6efe6; border-color: rgb(246 239 230 / 0.22); }
+  .box .listen-chip:hover { background: #f2b35c; border-color: #f2b35c; color: #1d2160; }
+  .box-note { margin-top: 20px; font-family: var(--serif); font-style: italic; color: rgb(246 239 230 / 0.66); }
+
+  /* ================================================================ other evenings */
+  .others { padding-block: clamp(100px, 12vw, 160px); background: radial-gradient(70% 60% at 50% 40%, #2b2f80, #1d2160 60%, #151848); }
+  .others .h2 { margin-top: 18px; }
+  .mini-tix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: clamp(36px, 5vw, 60px); }
+  @media (min-width: 900px) { .mini-tix { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .mini {
+    position: relative; display: grid; grid-template-columns: 30% minmax(0, 1fr) 84px; min-height: 150px; color: #2a2240; background: var(--grain), #fbf4e8; border-radius: 14px;
+    -webkit-mask: radial-gradient(circle at calc(100% - 84px) 0, #0000 11px, #000 11.5px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - 84px) 100%, #0000 11px, #000 11.5px) bottom / 100% 51% no-repeat;
+            mask: radial-gradient(circle at calc(100% - 84px) 0, #0000 11px, #000 11.5px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - 84px) 100%, #0000 11px, #000 11.5px) bottom / 100% 51% no-repeat;
+    transition: translate 0.5s var(--ease-out);
+  }
+  .mini:hover { translate: 0 -6px; }
+  .mini-art { overflow: hidden; background: #2a2240; }
+  .mini-art img { width: 100%; height: 100%; object-fit: cover; transition: scale 1s var(--ease-out); }
+  .mini:hover .mini-art img { scale: 1.06; }
+  .mini-main { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-right: 2px dashed rgb(42 34 64 / 0.25); }
+  .mini-k { font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: #b9466f; font-weight: 600; }
+  .mini-t { font-family: var(--serif); font-size: clamp(1.3rem, 1.9vw, 1.7rem); line-height: 1.05; }
+  .mini-w { font-family: var(--serif); font-style: italic; color: rgb(42 34 64 / 0.7); }
+  .mini-stub {
+    display: grid; place-content: center; text-align: center; font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase;
+    background: var(--grain), linear-gradient(160deg, #c2557d, #8f2f55); color: #fff3e6; transform-origin: 0 50%;
+    transition: transform 0.55s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.45s 0.1s;
+  }
+  .mini-stub b { font-family: var(--serif); font-weight: 400; font-size: 2.4rem; line-height: 0.9; letter-spacing: 0; color: #ffe2a3; }
+  .mini:hover .mini-stub { transform: rotate(-3deg); }
+  .mini:global(.is-torn) .mini-stub { transform: translate(50px, 70px) rotate(22deg); opacity: 0; }
+  .mini:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+  .others-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: clamp(40px, 5vw, 64px); }
+</style>

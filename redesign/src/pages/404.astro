@@ -1,0 +1,295 @@
+---
+/**
+ * 404 — "This candle has gone out". The 0 of 404 holds a candle that has just been blown out (a wisp of
+ * smoke rises from the wick). Strike a match (the button, or click the candle) and it lights: the night
+ * warms, the paper lanterns along the wire light one by one, and each lantern is a way back into the site.
+ * The page also shows the address that was not found and, when it looks like a typo of a real page,
+ * suggests that page. Behaviour: scripts/notfound.ts. No JS / reduced motion: the candle is already lit.
+ * The candle (in its brass chamberstick), the paper lanterns and the match are pictures of 3D models
+ * (public/nf, anchor points in data/nf.json); the flame, smoke, sparks and moths are drawn live on a canvas.
+ */
+import Base from '../layouts/Base.astro';
+import { buyHref } from '../data/site';
+import { posts, events, gallery } from '../lib/content';
+import { hasImg } from '../lib/assets';
+import NF from '../data/nf.json';
+
+// the candle picture is placed so its wax is the old candle's width (0.085em) and its wick is where the flame is drawn
+const C = NF['candle-out'];
+const bodyW = C.points.bodyR[0] - C.points.bodyL[0];
+const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+const candleVars = `--cw:${((0.085 * C.w) / bodyW).toFixed(4)}em;--car:${C.w}/${C.h};--cx:${pc((C.points.bodyL[0] + C.points.bodyR[0]) / 2, C.w)}`;
+const L = NF['lantern-gold'];
+// counted the way the Gallery page counts them
+const photoCount = gallery.flatMap((g) => g.images.filter((k) => hasImg(k))).length;
+
+const lanterns = [
+  { href: '/', label: 'Home', sub: 'The village', tint: 'gold', drop: 26 },
+  { href: '/album/', label: 'Music', sub: 'Blessed', tint: 'rose', drop: 44 },
+  { href: '/about/', label: 'About', sub: 'Her story', tint: 'lav', drop: 18 },
+  { href: '/performances/', label: 'Performances', sub: 'On stage', tint: 'gold', drop: 38 },
+  { href: '/gallery/', label: 'Gallery', sub: `${photoCount} photos`, tint: 'rose', drop: 22 },
+  { href: '/news/', label: 'News', sub: `${posts.length} stories`, tint: 'lav', drop: 46 },
+  { href: buyHref, label: 'Get the CD', sub: 'Own Blessed', tint: 'gold', drop: 20 },
+  { href: '/contact/', label: 'Contact', sub: 'Write to her', tint: 'rose', drop: 34 },
+];
+
+// every real address on the site, with extra words people might type for it (for the "did you mean")
+const routes = [
+  { p: '/', t: 'Home', w: 'home index start village welcome main' },
+  { p: '/album/', t: 'Music · Blessed, the album', w: 'music album blessed songs song listen tracks track discography record' },
+  { p: '/about/', t: 'About Ilysia', w: 'about bio biography story ilysia pierce cantor singer' },
+  { p: '/performances/', t: 'Performances', w: 'performances performance events event concerts concert shows show calendar tickets stage' },
+  { p: '/gallery/', t: 'Gallery', w: 'gallery photos photo pictures picture images image media' },
+  { p: '/news/', t: 'News', w: 'news press blog posts post articles stories' },
+  { p: buyHref, t: 'Get the CD', w: 'buy shop store cd order purchase merch' },
+  { p: '/contact/', t: 'Contact', w: 'contact email mail booking book hire message write' },
+  { p: '/privacy-policy/', t: 'Privacy', w: 'privacy policy cookies data' },
+  ...posts.map((x) => ({ p: `/news/${x.slug}/`, t: x.title, w: `news ${x.slug.replace(/-/g, ' ')}` })),
+  ...events.map((x) => ({ p: `/performances/${x.slug}/`, t: x.title.split(' | ')[0], w: `performances event ${x.slug.replace(/-/g, ' ')}` })),
+];
+---
+<Base title="Page not found · Ilysia Pierce" description="This page could not be found." footerCta={false}>
+  <section class="nf night" aria-labelledby="nf-title" data-nf>
+    <div class="nf-sky" aria-hidden="true"></div>
+    <img class="nf-village" src="/scene/village.webp" width="1672" height="941" alt="" loading="lazy" decoding="async" />
+    <div class="nf-dark" aria-hidden="true"></div>
+
+    <div class="container nf-grid">
+      <div class="nf-num" aria-hidden="true" data-hero-in data-nf-num data-cursor="link">
+        <div class="nf-glow"></div>
+        <span class="d">4</span>
+        <span class="d zero">0<span class="candle" style={candleVars}>
+            <img class="c-img" src="/nf/candle-out.webp" alt="" width={C.w} height={C.h} decoding="async" />
+            <img class="c-img c-lit" src="/nf/candle-lit.webp" alt="" width={C.w} height={C.h} decoding="async" />
+            <span class="c-body" data-nf-candle style={`left:${pc(C.points.bodyL[0], C.w)};width:${pc(bodyW, C.w)}`}></span>
+            <span class="wick" data-nf-wick style={`left:${pc(C.points.wick[0], C.w)};top:${pc(C.points.wick[1], C.h)}`}></span>
+            <span class="flame-css" style={`left:${pc(C.points.wick[0], C.w)};bottom:${pc(C.h - C.points.wick[1], C.h)}`}></span>
+          </span></span>
+        <span class="d">4</span>
+        <canvas class="nf-fx" data-nf-fx></canvas>
+      </div>
+
+      <div class="nf-copy">
+        <span class="eyebrow" data-hero-in>404 · Page not found</span>
+        <h1 id="nf-title" class="nf-title" data-hero-in>
+          <span class="t t-out" aria-hidden="true">This candle has gone <em>out</em></span>
+          <span class="t t-blown" aria-hidden="true">Whoops, you blew it <em>out</em></span>
+          <span class="t t-lit">Now, let’s find your <em>way</em></span>
+        </h1>
+        <p class="lede" data-hero-in>
+          Nothing lives at <code class="nf-path" data-nf-path>this address</code>. The page may have moved, or the link may
+          have a small typo.
+        </p>
+        <p class="nf-guess" data-nf-guess hidden>
+          <span class="g-k">Were you looking for</span>
+          <a class="g-link" href="/" data-nf-guess-link data-cursor="link"><span class="g-t" data-nf-guess-title></span><span class="g-a" aria-hidden="true">→</span></a>
+        </p>
+        <div class="cta" data-hero-in>
+          <button class="btn btn-gold nf-strike" type="button" data-nf-strike data-cursor="link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 15.5 8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="17" cy="7" r="2.6" fill="currentColor"/></svg>
+            <span data-nf-strike-label>Strike a match</span>
+          </button>
+          <a class="btn btn-ghost" href="/" data-cursor="link">Back to home</a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nf-ways container" aria-labelledby="nf-ways-title" data-nf-ways>
+      <span class="eyebrow" id="nf-ways-title">Where to next?</span>
+      <div class="ways">
+        <svg class="wire" data-nf-wire aria-hidden="true"></svg>
+        <ul class="lanterns">
+          {lanterns.map((l, i) => (
+            <li style={`--i:${i}; --drop:${l.drop}px`}>
+              <a class={`l-link tint-${l.tint}`} href={l.href} data-cursor="link">
+                <span class="hang" aria-hidden="true">
+                  <span class="cord" data-nf-hook></span>
+                  <span class="lantern">
+                    <span class="halo"></span>
+                    <img class="paper" src={`/nf/lantern-${l.tint}.webp`} alt="" width={L.w} height={L.h} decoding="async" loading="lazy" />
+                    <img class="paper lit" src={`/nf/lantern-${l.tint}-lit.webp`} alt="" width={L.w} height={L.h} decoding="async" loading="lazy" />
+                  </span>
+                </span>
+                <span class="l-label">{l.label}</span>
+                <span class="l-sub"><span class="visually-hidden">, </span>{l.sub}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+    <script type="application/json" data-nf-routes set:html={JSON.stringify(routes)} />
+  </section>
+</Base>
+
+<style>
+  /* ------------------------------------------------------------------ the night */
+  .nf {
+    position: relative; isolation: isolate; overflow: clip; min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center; gap: clamp(44px, 5vh, 64px);
+    padding: clamp(108px, 12vh, 140px) 0 clamp(96px, 11vh, 130px);
+    background: radial-gradient(70% 60% at 50% 0%, #2b3184 0%, transparent 70%), var(--bg);
+  }
+  .nf-sky {
+    position: absolute; inset: 0 0 35%; z-index: -3; pointer-events: none;
+    background:
+      radial-gradient(1.2px 1.2px at 8% 18%, #fff8, transparent), radial-gradient(1px 1px at 22% 8%, #fff9, transparent),
+      radial-gradient(1.4px 1.4px at 37% 26%, #fffa, transparent), radial-gradient(1px 1px at 51% 12%, #fff7, transparent),
+      radial-gradient(1.3px 1.3px at 66% 22%, #fff9, transparent), radial-gradient(1px 1px at 79% 9%, #fff8, transparent),
+      radial-gradient(1.5px 1.5px at 91% 24%, #fffb, transparent), radial-gradient(1px 1px at 14% 36%, #fff6, transparent),
+      radial-gradient(1.1px 1.1px at 46% 40%, #fff6, transparent), radial-gradient(1.2px 1.2px at 72% 38%, #fff7, transparent),
+      radial-gradient(1px 1px at 30% 52%, #fff5, transparent), radial-gradient(1.3px 1.3px at 86% 50%, #fff6, transparent),
+      radial-gradient(1px 1px at 58% 4%, #fff8, transparent), radial-gradient(1.2px 1.2px at 4% 46%, #fff6, transparent);
+  }
+  .nf-village {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: -3; width: 100%; height: 58%;
+    object-fit: cover; object-position: 50% 78%; opacity: 0.46; pointer-events: none;
+    /* a band of village behind the lanterns, fading out above them and under their labels */
+    -webkit-mask-image: linear-gradient(to top, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.32) 24%, #000 50%, #000 64%, transparent);
+    mask-image: linear-gradient(to top, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.32) 24%, #000 50%, #000 64%, transparent);
+  }
+  @media (max-width: 619px) { .nf-village { opacity: 0.38; } }
+  /* the darkness that lifts when the candle is lit (own layer: only its opacity changes) */
+  .nf-dark {
+    position: absolute; inset: 0; z-index: -2; pointer-events: none; will-change: opacity;
+    background: linear-gradient(to top, rgb(9 10 36 / 0.9), rgb(12 14 48 / 0.72) 60%, rgb(12 14 48 / 0.5));
+    opacity: 0; transition: opacity 1.8s var(--ease-out);
+  }
+  html.js-motion .nf:not(.is-lit) .nf-dark { opacity: 1; transition-duration: 0.9s; }
+
+  /* ------------------------------------------------------------------ 4 (candle) 4 */
+  .nf-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vw, 48px); align-items: center; }
+  .nf-num {
+    position: relative; justify-self: center;
+    display: flex; align-items: baseline; justify-content: center;
+    font-family: var(--serif); font-weight: 400; line-height: 0.9; letter-spacing: -0.02em;
+    font-size: min(52vw, 22rem); cursor: pointer; user-select: none; -webkit-user-select: none;
+    padding: 0.04em 0.06em 0;
+  }
+  .d { position: relative; display: inline-block; color: rgb(var(--text-rgb) / 0.92); transition: color 1.6s var(--ease-out); }
+  .zero { color: rgb(var(--accent-rgb) / 0.95); padding-inline: 0.02em; }
+  html.js-motion .nf:not(.is-lit) .d { color: rgb(var(--text-rgb) / 0.2); transition-duration: 0.8s; }
+  html.js-motion .nf:not(.is-lit) .zero { color: rgb(var(--text-rgb) / 0.26); }
+  .nf-glow {
+    position: absolute; left: 50%; top: 42%; width: 1.9em; height: 1.9em; margin: -0.95em 0 0 -0.95em; z-index: -1;
+    border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+    background: radial-gradient(closest-side, rgb(255 196 112 / 0.3), rgb(242 179 92 / 0.12) 45%, transparent);
+    transition: opacity 1.6s var(--ease-out), transform 2.2s var(--ease-out);
+  }
+  html.js-motion .nf:not(.is-lit) .nf-glow { opacity: 0; transform: scale(0.35); transition-duration: 0.6s; }
+  .nf-fx { position: absolute; inset: -0.18em -0.2em -0.16em; width: calc(100% + 0.4em); height: calc(100% + 0.34em); pointer-events: none; will-change: transform; }
+
+  /* the candle stands inside the 0 (sizes in em of the numerals): two pictures, out and lit */
+  .candle { position: absolute; left: 50%; bottom: 0.085em; width: var(--cw); aspect-ratio: var(--car); translate: calc(var(--cx) * -1) 0; }
+  .c-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .c-lit { opacity: 1; transition: opacity 1.1s var(--ease-out); }
+  html.js-motion .nf:not(.is-lit) .c-lit { opacity: 0; transition-duration: 0.5s; }
+  .c-body { position: absolute; top: 30%; height: 50%; }
+  .wick { position: absolute; width: 2px; height: 0; translate: -50% 0; }
+  /* no-JS / reduced-motion flame (the canvas draws the live one) */
+  .flame-css {
+    position: absolute; width: 0.05em; height: 0.11em; translate: -50% 0;
+    border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
+    background: radial-gradient(60% 50% at 50% 72%, #fffef4 0%, #ffe39a 38%, #f59a3c 72%, rgb(230 90 40 / 0) 100%);
+    box-shadow: 0 0 0.06em 0.02em rgb(255 190 100 / 0.5);
+  }
+  html.js-motion .flame-css { display: none; }
+
+  /* ------------------------------------------------------------------ copy */
+  .nf-copy { max-width: 36rem; justify-self: center; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .nf-title {
+    display: grid; margin-top: 18px;
+    font-family: var(--serif); font-weight: 400; font-size: clamp(2.5rem, 4.8vw, 4.3rem); line-height: 0.98; letter-spacing: -0.025em;
+  }
+  .nf-title em { font-style: italic; color: var(--accent); padding-right: 0.06em; }
+  .t { grid-area: 1 / 1; transition: opacity 0.7s var(--ease-out), translate 0.9s var(--ease-out), visibility 0s linear 0.9s; }
+  .t-out, .t-blown { opacity: 0; visibility: hidden; translate: 0 0.3em; }
+  html.js-motion .nf:not(.is-lit):not(.is-blown) .t-out,
+  html.js-motion .nf.is-blown:not(.is-lit) .t-blown { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
+  html.js-motion .nf:not(.is-lit) .t-lit { opacity: 0; visibility: hidden; translate: 0 -0.3em; }
+  html.js-motion .nf.is-lit .t-lit { transition-delay: 0s; }
+
+  .lede { margin-top: 18px; }
+  .nf-path {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.86em; color: var(--accent-hi);
+    padding: 0.1em 0.45em; border-radius: 6px; background: rgb(var(--text-rgb) / 0.08); overflow-wrap: anywhere;
+  }
+  .nf-guess {
+    margin-top: 18px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+    padding: 10px 10px 10px 20px; border-radius: 999px; border: 1px solid rgb(var(--accent-rgb) / 0.45);
+    background: rgb(var(--accent-rgb) / 0.1); font-size: 0.95rem;
+  }
+  .nf-guess[hidden] { display: none; }
+  .g-k { color: var(--text-dim); }
+  .g-link {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 16px; border-radius: 999px;
+    background: var(--accent); color: var(--btn-fg); font-weight: 500; transition: background-color 0.35s;
+  }
+  .g-link:hover { background: var(--text); }
+  .g-t { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-a { transition: translate 0.4s var(--ease-out); }
+  .g-link:hover .g-a { translate: 4px 0; }
+  .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 26px; }
+  .nf-strike { display: none; }
+  html.js-motion .nf-strike { display: inline-flex; }
+  .nf-strike[disabled] { opacity: 0.7; cursor: progress; }
+
+  @media (min-width: 1000px) {
+    .nf-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+    .nf-num { font-size: min(25vw, 22rem); justify-self: center; }
+    .nf-copy { justify-self: start; text-align: left; align-items: flex-start; }
+    .cta { justify-content: flex-start; }
+    .nf-guess { justify-content: flex-start; }
+  }
+
+  /* ------------------------------------------------------------------ lanterns on a wire */
+  .nf-ways { position: relative; }
+  .nf-ways .eyebrow { margin-bottom: 14px; }
+  .ways { position: relative; }
+  .wire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .wire :global(path) { fill: none; stroke: rgb(var(--text-rgb) / 0.32); stroke-width: 1.2; }
+  .lanterns { position: relative; display: flex; flex-wrap: wrap; justify-content: center; row-gap: 26px; }
+  .lanterns li { flex: 0 0 calc(100% / 3); display: flex; justify-content: center; }
+  .ways:not(.has-wire) .lanterns li { box-shadow: inset 0 1px 0 rgb(var(--text-rgb) / 0.3); } /* plain wire before/without JS */
+  @media (min-width: 620px) { .lanterns li { flex-basis: 25%; } }
+  @media (min-width: 1100px) { .lanterns { flex-wrap: nowrap; } .lanterns li { flex: 1 1 0; } }
+
+  .l-link { --lw: 46px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px 6px; border-radius: 14px; }
+  @media (min-width: 620px) { .l-link { --lw: 56px; } }
+  .l-link:focus-visible { outline-offset: 2px; }
+  .hang {
+    display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0;
+    animation: sway 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.9s);
+  }
+  @keyframes sway { from { rotate: -2.2deg; } to { rotate: 2.2deg; } }
+  .l-link:hover .hang, .l-link:focus-visible .hang { animation: swing 1.7s var(--ease-out) both; }
+  @keyframes swing { 0% { rotate: 0deg; } 18% { rotate: 9deg; } 40% { rotate: -6deg; } 62% { rotate: 3.5deg; } 82% { rotate: -1.5deg; } 100% { rotate: 0deg; } }
+  .cord { width: 1px; height: var(--drop); background: rgb(var(--text-rgb) / 0.36); }
+  /* a paper lantern: two pictures (dark, lit) of the 3D model, hook to tassel */
+  .lantern { position: relative; width: calc(var(--lw) * 1.08); aspect-ratio: 125 / 224; margin-top: -2px; }
+  .paper { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .paper.lit { opacity: 0; will-change: opacity; transition: opacity 0.9s var(--ease-out); }
+  .halo {
+    position: absolute; left: 50%; top: 44.6%; width: 240%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgb(var(--glow) / 0.34), transparent); opacity: 0; will-change: opacity; transition: opacity 0.5s;
+  }
+  .tint-gold { --paint: #5b4a3a; --paint-dark: #3a2f2c; --paint-lit: #f6b456; --paint-deep: #c4661f; --glow: 246 180 86; }
+  .tint-rose { --paint: #573047; --paint-dark: #38233a; --paint-lit: #f08aa9; --paint-deep: #b33c66; --glow: 240 138 169; }
+  .tint-lav { --paint: #403b6e; --paint-dark: #2b2850; --paint-lit: #b7a7f4; --paint-deep: #6a56b8; --glow: 183 167 244; }
+  .l-label { margin-top: 6px; font-family: var(--serif); font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.1; color: var(--text); transition: color 0.4s; }
+  .l-label, .l-sub { text-shadow: 0 0 12px rgb(var(--bg-rgb) / 0.95), 0 0 4px rgb(var(--bg-rgb) / 0.9), 0 1px 2px rgb(var(--bg-rgb) / 0.9); }
+  .l-sub { margin-top: 5px; font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); }
+  .l-link:hover .l-label, .l-link:focus-visible .l-label { color: var(--accent); }
+
+  /* lit (default without JS motion; with motion once the candle is lit): lanterns catch one after another */
+  .paper.lit { opacity: 1; }
+  html.js-motion .nf:not(.is-lit) .paper.lit { opacity: 0; transition-duration: 0.5s; transition-delay: 0s; }
+  html.js-motion .nf.is-lit .paper.lit { transition-delay: calc(0.35s + var(--i) * 0.13s); }
+  .l-link:hover .halo, .l-link:focus-visible .halo { opacity: 1; }
+  html.js-motion .nf:not(.is-lit) .l-link:hover .paper.lit,
+  html.js-motion .nf:not(.is-lit) .l-link:focus-visible .paper.lit { opacity: 0.55; transition-delay: 0s; }
+  html.js-motion .nf:not(.is-lit) .halo { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { .hang { animation: none; } }
+</style>

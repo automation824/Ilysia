@@ -1,0 +1,313 @@
+---
+/**
+ * Site header. At the top of a page it is open and airy; once you scroll it gathers into a floating capsule
+ * with a gold "wick" along its bottom that burns down the page as you read. A pill of light slides under the
+ * link you point at (and rests under the current page, marked with a small candle flame). On phones the menu
+ * is a night street: each page with a small arched photo and a line, the village glowing at the bottom, then
+ * "Listen to Blessed", the CD, socials and the email. Behaviour: scripts/chrome.ts (pill, wick, foil) + ui.ts menu().
+ * The phone menu is a pocket edition of the homepage's village theatre: six little curtained stages (the same
+ * rendered gilt arch, velvet drapes, valance, footlights and spotlight, public/home/), one per page. When the menu
+ * opens the curtains part one after another; tapping a stage is curtain up (its photo fills the screen, then the
+ * page opens: ui.ts menu()).
+ * Rendered pieces (public/home/): her signature in raised gold foil, nine light angles in one strip (the glint
+ * follows the pointer across it, and sweeps once when the page opens); a Blessed CD peeking out of "Get the CD"
+ * (the print spins on hover, its gloss stays put, as on a real disc); the record in the menu's "Listen" button.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Signature from './Signature.astro';
+import Icon from './Icon.astro';
+import { nav, buyHref, site, socials, tracks } from '../data/site';
+import { img, hasImg } from '../lib/assets';
+import cover from '../assets/photos/blessed-cover.jpg';
+import studio from '../assets/photos/studio-singing.jpg';
+import portrait from '../assets/photos/hero-portrait.jpg';
+import H3 from '../data/home3d.json';
+
+const here = Astro.url.pathname;
+const isCurrent = (href: string) => href !== '/' && here.startsWith(href.replace(/#.*$/, ''));
+const pick = (k: string, fallback: ImageMetadata) => (hasImg(k) ? img(k) : fallback);
+// the same pictures, curtains and framing as the homepage doors (same image sizes, so they come from the cache)
+const rooms: Record<string, { src: ImageMetadata; line: string; pos: string; cloth: string }> = {
+  '/album/': { src: cover, line: 'Drop the needle on Blessed', pos: '50% 35%', cloth: 'rose' },
+  '/about/': { src: studio, line: 'Meet the voice', pos: '34% 40%', cloth: 'violet' },
+  '/performances/': { src: pick('2021/11/Israel-Ind-2010-11.jpg', cover), line: 'A night at the theatre', pos: '55% 50%', cloth: 'crimson' },
+  '/gallery/': { src: pick('2021/11/IMG_0070-scaled.jpeg', portrait), line: 'Moments in light', pos: '42% 30%', cloth: 'amber' },
+  '/news/': { src: pick('2025/04/Screenshot-2025-06-18-at-5.06.03-PM.png', studio), line: 'Her story, page by page', pos: '80% 40%', cloth: 'blue' },
+  '/contact/': { src: portrait, line: 'Write her a letter', pos: '36% 25%', cloth: 'green' },
+};
+const CLOTHS = ['rose', 'violet', 'crimson', 'amber', 'blue', 'green'];
+const menu = await Promise.all(nav.map(async (n, i) => {
+  const r = rooms[n.href];
+  const src = r?.src ?? portrait;
+  return {
+    ...n, line: r?.line ?? '', pos: r?.pos ?? '50% 40%', cloth: r?.cloth ?? CLOTHS[i % 6],
+    room: (await getImage({ src, width: 520, format: 'webp', quality: 74 })).src,
+    full: (await getImage({ src, width: Math.min(1800, src.width), format: 'webp', quality: 78 })).src,
+  };
+}));
+const bulbs = H3.arch.points.lamps.map(([x]) => (((x / H3.arch.w) * 68 - 6) / 56) * 100);
+---
+<header class="site-header" data-header>
+  <div class="bar container" data-bar>
+    <a class="brand" href="/" aria-label="Ilysia Pierce — home" data-cursor="link">
+      <Signature class="brand-sig" />
+      <span class="brand-foil" data-brand-foil aria-hidden="true"></span>
+    </a>
+
+    <nav class="nav" aria-label="Main" data-nav>
+      <span class="nav-pill" data-nav-pill aria-hidden="true"></span>
+      <ul>
+        {nav.map((n) => (
+          <li>
+            <a class:list={['nav-link', { current: isCurrent(n.href) }]} href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined} data-nav-link>
+              {isCurrent(n.href) && <svg class="flame" viewBox="0 0 10 14" aria-hidden="true"><path d="M5 .5C6.2 3.4 9 5.3 9 8.8a4 4 0 0 1-8 0C1 6.2 3.4 4.4 5 .5Z" /><path class="core" d="M5 6.2c.7 1.3 1.8 2 1.8 3.4a1.8 1.8 0 0 1-3.6 0c0-1.1.9-1.9 1.8-3.4Z" /></svg>}
+              <span class="roll"><span class="t" data-text={n.label}>{n.label}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="actions">
+      <span class="buy-wrap">
+        <span class="cd" aria-hidden="true"><img class="cd-p" src="/home/cd-print.webp" alt="" width="128" height="128" decoding="async" /><img class="cd-g" src="/home/cd-gloss.webp" alt="" width="128" height="128" decoding="async" /></span>
+        <a class="btn btn-gold btn-sm buy" href={buyHref}>Get the CD</a>
+      </span>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+        <span class="menu-label">Menu</span>
+        <span class="burger" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+    <span class="wick" aria-hidden="true"><span class="wick-track"><i data-wick></i></span><b data-wick-tip><i class="wick-flame"></i></b></span>
+  </div>
+</header>
+
+<div class="mobile-menu night" id="mobile-menu" data-menu inert>
+  <span class="mm-stars" aria-hidden="true"></span>
+  <img class="mm-village" src="/scene/village.webp" width="1672" height="941" alt="" loading="lazy" decoding="async" />
+  <nav class="mm-nav" aria-label="Mobile">
+    <p class="mm-eyebrow">Six curtains · pick one</p>
+    <ul class="mm-theatre">
+      {menu.map((n, i) => (
+        <li class:list={['mm-slot', { here: isCurrent(n.href) }]} style={`--i:${i}`}>
+          <a class="mm-door" href={n.href} data-menu-door data-full={n.full} aria-current={isCurrent(n.href) ? 'page' : undefined} aria-label={`${n.label}: ${n.line}`}>
+            <span class="m-arch" aria-hidden="true">
+              <span class="m-spot"><img class="sp-off" src="/home/spot.webp" alt="" width={H3.spot.w} height={H3.spot.h} loading="lazy" decoding="async" /><img class="sp-on" src="/home/spot-on.webp" alt="" width={H3.spot.w} height={H3.spot.h} loading="lazy" decoding="async" /></span>
+              <span class="m-stage">
+                <span class="m-room"><img src={n.room} alt="" width="520" height="650" loading="lazy" decoding="async" style={`object-position:${n.pos}`} /></span>
+                <span class="m-cur l"><img src={`/home/drape-${n.cloth}.webp`} alt="" loading="lazy" decoding="async" /></span>
+                <span class="m-cur r"><img src={`/home/drape-${n.cloth}.webp`} alt="" loading="lazy" decoding="async" /></span>
+                <img class="m-val" src={`/home/valance-${n.cloth}.webp`} alt="" loading="lazy" decoding="async" />
+              </span>
+              <img class="m-frame" src="/home/arch.webp" alt="" width={H3.arch.w} height={H3.arch.h} loading="lazy" decoding="async" />
+              <span class="m-foot">{bulbs.map((x) => <i style={`left:${x.toFixed(2)}%`}></i>)}</span>
+              <span class="m-plaque">No. {i + 1}</span>
+            </span>
+            <span class="m-name">{n.label}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <div class="mm-foot">
+    <div class="mm-row">
+      <button class="mm-listen" type="button" data-play={tracks[0].id} data-menu-link>
+        <img class="mm-disc" src="/home/vinyl-sm.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /><span>Listen to <em>Blessed</em></span>
+      </button>
+      <span class="buy-wrap mm-buy"><span class="cd" aria-hidden="true"><img class="cd-p" src="/home/cd-print.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /><img class="cd-g" src="/home/cd-gloss.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /></span><a class="btn btn-gold btn-sm buy" href={buyHref} data-menu-link>Get the CD</a></span>
+    </div>
+    <div class="mm-row">
+      <ul class="mm-social">
+        {socials.map((s) => <li><a href={s.url} target="_blank" rel="noopener" aria-label={s.name}><Icon name={s.icon} /></a></li>)}
+      </ul>
+      <a class="mm-mail" href={`mailto:${site.email.toLowerCase()}`}>{site.email}</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .site-header {
+    position: fixed; inset: 0 0 auto 0; z-index: 800; color: var(--text); pointer-events: none;
+    transition: transform 0.7s var(--ease-out);
+  }
+  .site-header:global(.is-hidden) { transform: translateY(-110%); }
+
+  /* the bar: open at the top, a floating capsule once scrolled */
+  .bar {
+    position: relative; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 32px; height: 88px;
+    margin-top: 0; border: 1px solid transparent; border-radius: 0;
+    transition: max-width 0.7s var(--ease-out), height 0.6s var(--ease-out), margin-top 0.6s var(--ease-out), padding 0.6s var(--ease-out),
+      border-radius 0.6s var(--ease-out), background-color 0.5s, border-color 0.5s, box-shadow 0.5s;
+  }
+  :global(html.low-gfx) .bar, :global(html.low-gfx) .brand { transition: none; }
+  .site-header:global(.is-scrolled) .bar {
+    max-width: min(1180px, calc(100% - 24px)); height: 64px; margin-top: 12px; padding-inline: 22px 10px; border-radius: 999px;
+    background: rgb(var(--bg-rgb) / 0.78); border-color: var(--line);
+    backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 18px 40px -22px rgb(20 18 50 / 0.45);
+  }
+
+  .brand { position: relative; display: block; width: 92px; color: var(--text); transform-origin: 0 50%; will-change: transform; transition: color 0.4s, scale 0.6s var(--ease-out); }
+  .brand :global(.brand-sig) { width: 100%; height: auto; transition: opacity 0.4s; }
+  /* the gold foil: frame k of 9 = background-position-x k/8 (JS); until it has loaded, the drawn signature shows */
+  .brand-foil { position: absolute; inset: -2% -1%; background: url('/home/sig-foil.webp') 50% 0 / 900% 100% no-repeat; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  .brand:global(.is-foil) .brand-foil { opacity: 1; }
+  .brand:global(.is-foil) :global(.brand-sig) { opacity: 0; }
+  .site-header:global(.is-scrolled) .brand { scale: 0.8; }
+
+  /* links, with a pill of light that slides to the one you point at */
+  .nav { position: relative; }
+  .nav ul { position: relative; display: flex; gap: 4px; }
+  .nav-pill {
+    position: absolute; left: 0; top: 50%; height: 38px; width: var(--w, 0px); translate: var(--x, 0px) -50%; border-radius: 999px;
+    background: rgb(var(--accent-rgb) / 0.13); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.22); opacity: 0; will-change: transform, opacity;
+    transition: translate 0.5s var(--ease-out), width 0.5s var(--ease-out), opacity 0.35s;
+  }
+  .nav-pill:global(.is-on) { opacity: 1; }
+  .nav-link { position: relative; display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; font-size: 0.9rem; letter-spacing: 0.02em; color: var(--text-dim); transition: color 0.3s; }
+  .nav-link:hover, .nav-link:focus-visible { color: var(--text); }
+  .roll { display: block; overflow: hidden; line-height: 1.3; }
+  .t { position: relative; display: block; transition: transform 0.55s var(--ease-out); }
+  .t::after { content: attr(data-text); position: absolute; left: 0; top: 100%; color: var(--accent); }
+  .nav-link:hover .t { transform: translateY(-100%); }
+  .nav-link.current { color: var(--text); }
+  .flame { width: 8px; height: 11px; flex: none; transform-origin: 50% 90%; animation: flicker 2.6s ease-in-out infinite; will-change: transform; }
+  .flame path { fill: var(--lantern); }
+  .flame .core { fill: #fff3d6; }
+  @keyframes flicker { 0%, 100% { scale: 1 1; rotate: 0deg; } 30% { scale: 0.92 1.08; rotate: -4deg; } 60% { scale: 1.06 0.95; rotate: 3deg; } }
+
+  .actions { display: flex; align-items: center; gap: 12px; }
+  /* the CD peeks out from behind the button's left edge (beside it, so the button keeps its clipped liquid fill);
+     on hover it slides out a little and the print spins (the gloss doesn't, as on a real disc) */
+  .buy-wrap { position: relative; display: inline-flex; }
+  .buy-wrap .buy { padding-left: 34px; }
+  .cd { position: absolute; z-index: 1; left: -16px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; pointer-events: none;
+    filter: drop-shadow(0 3px 4px rgb(40 20 40 / 0.35)); transition: translate 0.5s var(--ease-out); }
+  .cd img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .buy-wrap:hover .cd, .buy-wrap:focus-within .cd { translate: -6px 0; }
+  .buy-wrap:hover .cd-p, .buy-wrap:focus-within .cd-p { animation: cdspin 1.1s linear infinite; }
+  @keyframes cdspin { to { rotate: 1turn; } }
+
+  /* the wick: how far down the page you are */
+  .wick { position: absolute; left: 30px; right: 30px; bottom: -1px; height: 6px; margin-bottom: -2px; opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+  .wick-track { position: absolute; left: 0; right: 0; top: 2px; height: 2px; overflow: hidden; border-radius: 2px; }
+  .site-header:global(.is-scrolled) .wick { opacity: 1; }
+  /* the wick, the flame and the pill move on their own layers: the header (with the detailed signature) is never repainted while you scroll */
+  .wick i { position: absolute; inset: 0; transform: translateX(-100%); will-change: transform; background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.1), var(--accent)); border-radius: 2px; }
+  .wick b { position: absolute; left: -3px; top: -1px; width: 8px; height: 8px; border-radius: 50%; will-change: transform; background: #ffe7b0; box-shadow: 0 0 8px 3px rgb(242 179 92 / 0.7); }
+  /* a small flame burning at the end of the wick */
+  .wick-flame { position: absolute; left: -1px; bottom: 3px; width: 10px; height: 15px; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%; transform-origin: 50% 100%;
+    background: radial-gradient(60% 70% at 50% 74%, #fff 0 18%, #ffd27a 42%, #f08a3c 72%, transparent 76%); animation: wflick 2.2s ease-in-out infinite; }
+  @keyframes wflick { 0%, 100% { transform: rotate(-3deg) scaleY(1); } 35% { transform: rotate(3deg) scaleY(1.1); } 70% { transform: rotate(-1deg) scaleY(0.94); } }
+
+  .menu-toggle {
+    display: none; align-items: center; gap: 12px; height: 44px; padding: 0 6px 0 16px;
+    border: 1px solid var(--line); border-radius: 999px; font-size: 0.85rem;
+  }
+  .burger { position: relative; width: 32px; height: 32px; border-radius: 50%; background: var(--text); color: var(--bg); }
+  .burger i { position: absolute; left: 10px; right: 10px; height: 1.5px; background: currentColor; transition: transform 0.5s var(--ease-out); }
+  .burger i:first-child { top: 13px; }
+  .burger i:last-child { top: 18px; }
+  .menu-toggle[aria-expanded='true'] .burger i:first-child { transform: translateY(2.5px) rotate(45deg); }
+  .menu-toggle[aria-expanded='true'] .burger i:last-child { transform: translateY(-2.5px) rotate(-45deg); }
+
+  @media (max-width: 1023px) {
+    .nav { display: none; }
+    .menu-toggle { display: inline-flex; }
+    .bar { height: 72px; }
+    .site-header:global(.is-scrolled) .bar { height: 58px; margin-top: 8px; padding-inline: 16px 7px; max-width: calc(100% - 16px); }
+    .brand { width: 76px; }
+    .site-header:global(.is-scrolled) .brand { scale: 0.86; }
+    .wick { left: 22px; right: 22px; }
+  }
+  @media (max-width: 480px) { .actions .buy-wrap { display: none; } }
+
+  /* with the menu open, the bar sits on the night street */
+  :global(html.menu-open) .site-header { --text: #f6efe6; --text-rgb: 246 239 230; --text-dim: rgb(246 239 230 / 0.8); --line: rgb(246 239 230 / 0.16); --bg: #1d2160; --bg-rgb: 29 33 96; --accent: #f2b35c; --accent-rgb: 242 179 92; --btn-bg: #f2b35c; --btn-fg: #1d2160; }
+  :global(html.menu-open) .site-header .bar { background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :global(html.menu-open) .site-header .wick { opacity: 0; }
+
+  /* ---------------------------------------------------------------- mobile menu: a night street */
+  .mobile-menu {
+    position: fixed; inset: 0; z-index: 790; overflow: hidden auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 28px;
+    padding: 88px var(--pad) calc(22px + env(safe-area-inset-bottom));
+    background: radial-gradient(90% 60% at 80% 0%, #2c3086, transparent 70%), linear-gradient(#171a52, #1d2160 55%, #141747);
+    clip-path: circle(0% at calc(100% - 44px) 36px);
+    transition: clip-path 0.9s var(--ease-in-out), visibility 0s linear 0.9s;
+    visibility: hidden;
+  }
+  .mobile-menu:global(.is-open) { clip-path: circle(150% at calc(100% - 44px) 36px); visibility: visible; transition: clip-path 0.9s var(--ease-in-out), visibility 0s; }
+  .mm-stars {
+    position: absolute; inset: 0 0 50%; pointer-events: none; z-index: -1;
+    background:
+      radial-gradient(1.2px 1.2px at 12% 14%, #fff8, transparent), radial-gradient(1px 1px at 34% 6%, #fff9, transparent),
+      radial-gradient(1.4px 1.4px at 58% 18%, #fffa, transparent), radial-gradient(1px 1px at 82% 10%, #fff7, transparent),
+      radial-gradient(1.3px 1.3px at 92% 30%, #fff9, transparent), radial-gradient(1px 1px at 22% 34%, #fff6, transparent),
+      radial-gradient(1.2px 1.2px at 70% 40%, #fff6, transparent);
+  }
+  .mm-village {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; width: 100%; height: 42%; object-fit: cover; object-position: 50% 80%; opacity: 0.32; pointer-events: none;
+    -webkit-mask-image: linear-gradient(to top, #000 30%, transparent); mask-image: linear-gradient(to top, #000 30%, transparent);
+  }
+  /* the pocket theatre: six stages in a 3 × 2 grid, sized to fit the phone's height (--cw = a stage's width) */
+  .mm-nav { --cw: min(calc((100vw - 2 * var(--pad) - 28px) / 3), calc((100svh - 380px) * 0.215), 200px); display: grid; justify-items: center; gap: 6px; }
+  .mm-eyebrow { font-size: 0.66rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); opacity: 0; transition: opacity 0.6s 0.3s; }
+  .mobile-menu:global(.is-open) .mm-eyebrow { opacity: 1; }
+  .mm-theatre { display: grid; grid-template-columns: repeat(3, var(--cw)); gap: 6px 14px; }
+  .mm-slot { opacity: 0; transform: translateY(26px); transition: opacity 0.6s, transform 0.8s var(--ease-out); transition-delay: calc(0.18s + var(--i) * 0.06s); }
+  .mobile-menu:global(.is-open) .mm-slot { opacity: 1; transform: none; }
+  .mm-door { display: grid; justify-items: center; gap: 4px; padding-top: calc(var(--cw) * 0.42); -webkit-tap-highlight-color: transparent; }
+  .mm-door:active .m-arch { transform: scale(0.97); }
+  .m-arch { position: relative; display: block; width: var(--cw); aspect-ratio: 0.56; border-radius: 999px 999px 4px 4px; box-shadow: 0 18px 30px -18px rgb(0 0 0 / 0.8); transition: transform 0.3s; }
+  .m-frame { position: absolute; z-index: 3; left: -10.714%; width: 121.43%; top: -7%; height: 117%; max-width: none; pointer-events: none; }
+  .m-plaque { position: absolute; left: 50%; top: 4.6%; transform: translate(-50%, -50%); z-index: 4; font: 700 max(6px, calc(var(--cw) * 0.06))/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; color: #4a2d0a; text-shadow: 0 1px 0 rgb(255 236 190 / 0.55); }
+  .m-stage { position: absolute; inset: 9% 9% 0; border-radius: 999px 999px 0 0; overflow: hidden; background: #160d14; }
+  .m-room { position: absolute; inset: 0; overflow: hidden; background: #2a1a12; }
+  .m-room img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.14); transition: transform 1.4s var(--ease-out); }
+  .m-room::before { content: ''; position: absolute; inset: 0; z-index: 1; background: #0e0710; opacity: 0.5; transition: opacity 0.8s; }
+  .m-room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 38%, rgb(255 226 170 / 0.28), transparent 70%), radial-gradient(120% 60% at 50% 100%, rgb(255 190 110 / 0.35), transparent 70%); opacity: 0; transition: opacity 0.8s; }
+  .m-cur { position: absolute; top: 0; bottom: 0; width: 51%; z-index: 2; overflow: hidden; transition: transform 0.95s cubic-bezier(0.62, 0.04, 0.2, 1), border-radius 0.95s cubic-bezier(0.62, 0.04, 0.2, 1); }
+  .m-cur img { position: absolute; left: 0; width: 100%; top: -1.1%; height: 104.4%; max-width: none; }
+  .m-cur.l { left: 0; transform-origin: 0 0; }
+  .m-cur.r { right: 0; transform-origin: 100% 0; }
+  .m-cur.r img { transform: scaleX(-1); }
+  .m-val { position: absolute; z-index: 3; left: -2.178%; width: 104.36%; top: -2.198%; height: 40.66%; max-width: none; }
+  .m-foot { position: absolute; left: 0; right: 0; bottom: 1.75%; height: 0; z-index: 4; opacity: 0.35; transition: opacity 0.6s; pointer-events: none; }
+  .m-foot i { position: absolute; top: 0; width: 13%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgb(255 246 214 / 0.95) 0 12%, rgb(255 205 130 / 0.55) 30%, rgb(255 190 110 / 0) 70%); }
+  .m-spot { position: absolute; left: 50%; bottom: calc(107% + 1px); width: calc(var(--cw) * 0.18); aspect-ratio: 70 / 110; translate: -50% 0; z-index: 5; }
+  .m-spot img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .m-spot .sp-on { opacity: 0; transition: opacity 0.5s; }
+  .m-spot::after { content: ''; position: absolute; left: 50%; top: 80%; width: 660%; height: calc(var(--cw) * 1.3); margin-left: -330%; pointer-events: none; clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgb(255 226 170 / 0.45), rgb(255 214 150 / 0.1) 70%, transparent); opacity: 0; transition: opacity 0.6s; }
+  .m-name { margin-top: calc(var(--cw) * 0.13); font-family: var(--serif); font-size: clamp(0.98rem, calc(var(--cw) * 0.15), 1.5rem); line-height: 1.1; color: var(--text); white-space: nowrap; }
+  .mm-slot.here .m-name { color: var(--accent); }
+  /* the menu opens: the curtains part one after another, the spots and footlights come up */
+  .mobile-menu:global(.is-open) .m-cur { transition-delay: calc(0.45s + var(--i) * 0.11s); }
+  .mobile-menu:global(.is-open) .m-cur.l { transform: scaleX(0.2); border-bottom-right-radius: 100% 38%; }
+  .mobile-menu:global(.is-open) .m-cur.r { transform: scaleX(0.2); border-bottom-left-radius: 100% 38%; }
+  .mobile-menu:global(.is-open) .m-room img { transform: scale(1); transition-delay: calc(0.45s + var(--i) * 0.11s); }
+  .mobile-menu:global(.is-open) .m-room::before { opacity: 0; transition-delay: calc(0.5s + var(--i) * 0.11s); }
+  .mobile-menu:global(.is-open) .m-foot { opacity: 0.9; transition-delay: calc(0.4s + var(--i) * 0.11s); }
+  /* the page you are on: its spot is on */
+  .mobile-menu:global(.is-open) .mm-slot.here .sp-on, .mobile-menu:global(.is-open) .mm-slot.here .m-spot::after, .mobile-menu:global(.is-open) .mm-slot.here .m-room::after { opacity: 1; transition-delay: 1.2s; }
+  /* curtain up: the tapped stage's curtains fly open and its spot comes on */
+  .mm-door:global(.is-in) .m-cur { transform: scaleX(0.02) !important; transition-duration: 0.55s; transition-delay: 0s !important; }
+  .mm-door:global(.is-in) .sp-on, .mm-door:global(.is-in) .m-spot::after, .mm-door:global(.is-in) .m-room::after { opacity: 1; transition-delay: 0s !important; }
+  .mm-door:focus-visible .m-arch { outline: 2px solid var(--accent); outline-offset: 5px; }
+  .mm-buy .cd { left: -14px; }
+  .mm-foot { display: grid; gap: 18px; }
+  .mm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .mm-listen { display: inline-flex; align-items: center; gap: 12px; height: 44px; padding: 0 18px 0 8px; border-radius: 999px; border: 1px solid rgb(242 179 92 / 0.4); }
+  .mm-listen em { font-family: var(--serif); font-size: 1.15em; color: var(--accent); }
+  .mm-disc { width: 32px; height: 32px; border-radius: 50%; }
+  .mm-listen:hover .mm-disc, .mm-listen:global(.is-playing) .mm-disc { animation: cdspin 2.4s linear infinite; }
+  .mobile-menu .mm-social { display: flex; gap: 8px; }
+  .mm-social a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); color: var(--text-dim); }
+  .mm-social :global(.icon) { width: 17px; height: 17px; }
+  .mm-mail { color: var(--text-dim); font-size: 0.9rem; }
+  @media (min-width: 1024px) { .mobile-menu { display: none; } }
+  /* CPU-only machines: a flame that never stops moving keeps the compositor busy while scrolling, so it stays still */
+  @media (prefers-reduced-motion: reduce) { .flame, .wick-flame, .cd-p, .mm-disc { animation: none !important; } }
+  :global(html.low-gfx) .flame, :global(html.low-gfx) .wick-flame { animation: none; will-change: auto; }
+</style>

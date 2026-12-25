@@ -1,0 +1,202 @@
+---
+/**
+ * The Chanukah song, beside a menorah on the sill of a night window (pictures rendered offline with three.js:
+ * public/home/cw-*.webp, placement in src/data/chanukah.json). Each candle's light is its own picture (the light
+ * it adds, screen-blended), so the brass, the sill and the window frame warm up candle by candle.
+ * Behaviour (scripts/chanukah.ts): pick up the shamash and touch it to the candles, or click a candle; playing the
+ * song lights the eight nights in order as it goes; the flames lean from the pointer and swell with the music.
+ */
+import { tracks, fmtTime } from '../data/site';
+import CW from '../data/chanukah.json';
+const t = tracks.find((x) => x.id === 'something-about-those-candles')!;
+type Box = { l: number; t: number; w: number; h: number };
+const pos = (o: Box) => `left:${o.l}%;top:${o.t}%;width:${o.w}%;height:${o.h}%`;
+const step = CW.wicks[1][0] - CW.wicks[0][0];
+const V = CW.view;
+const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+---
+<section class="featured night" aria-labelledby="featured-title" data-chanukah>
+  <canvas class="embers" data-embers aria-hidden="true"></canvas>
+
+  <div class="container content">
+    <div class="copy">
+      <span class="eyebrow" data-reveal>Featured song · Chanukah</span>
+      <h2 id="featured-title" class="h2 title" data-split>There’s Something About Those <em>Candles</em></h2>
+      <div class="body">
+        <p class="lede" data-reveal>
+          A new, stirring and emotional Chanukah song from Blessed. It has already been chosen to be included on an
+          award-winning iTunes podcast, Stitcher, TuneIn and more, and numerous radio stations — including the Sunday
+          Simcha Show and Barry Weisman’s Chanukah broadcast on WWDB AM/WPEN-HD2 FM.
+        </p>
+        <p class="credit" data-reveal>Music &amp; lyrics by Sandy Sherman</p>
+      </div>
+    </div>
+
+    <figure class="cw" data-cw style={`--ar:${CW.aspect}`}>
+      <div class="cw-scene" data-cw-scene>
+        <div class="cw-stage">
+        <div class="cw-view" style={pos(V)} aria-hidden="true">
+          <img src="/home/cw-view.webp" alt="" width="520" height="571" loading="lazy" decoding="async" />
+          {CW.wicks.map(([x, y], k) => (
+            <i class="refl" data-cw-refl={k} style={`left:${(((x - V.l) / V.w) * 100).toFixed(2)}%;top:${((y / V.h) * 100 - 6).toFixed(2)}%`}></i>
+          ))}
+        </div>
+        <img class="cw-base" src="/home/cw-base.webp" alt="A brass menorah with eight coloured candles and the shamash on the sill of a night window" width={CW.w} height={CW.h} loading="lazy" decoding="async" />
+        {CW.lights.map((L, k) => <img class="cw-light" data-cw-light={k} src={`/home/cw-light-${k}.webp`} alt="" style={pos(L)} loading="lazy" decoding="async" />)}
+        <div class="cw-glow" aria-hidden="true"></div>
+        </div>
+        <span class="cw-sham" data-cw-sham style={pos(CW.shamash)} aria-hidden="true">
+          <img src="/home/cw-shamash.webp" alt="" width="22" height="171" loading="lazy" decoding="async" />
+          <span class="fl" style={`left:${CW.shamash.wick[0]}%;top:${CW.shamash.wick[1]}%`}><span class="flame" data-cw-sham-flame></span></span>
+        </span>
+        <img class="cw-cup" src="/home/cw-cup.webp" alt="" style={pos(CW.cup)} loading="lazy" decoding="async" />
+        {CW.wicks.map(([x, y], k) => (
+          <span class="fl" style={`left:${x}%;top:${y}%;--d:${(2.1 + ((k * 37) % 9) / 10).toFixed(2)}s`} aria-hidden="true">
+            <span class="flame" data-cw-flame={k}></span><span class="smoke" data-cw-smoke={k}></span>
+          </span>
+        ))}
+        {CW.wicks.map(([x, y], k) => (
+          <button class="cw-hit" type="button" data-cw-candle={k} aria-pressed="false" aria-label={`Light the candle of the ${ORD[8 - k]} night`}
+            style={`left:${(x - step / 2).toFixed(2)}%;width:${step.toFixed(2)}%;top:${(y - 5).toFixed(2)}%;height:${(CW.bases[k][1] - y + 5).toFixed(2)}%`}></button>
+        ))}
+      </div>
+      <figcaption class="cw-cap">
+        <span class="cw-night" data-cw-night aria-live="polite">Take the shamash and light the candles</span>
+        <button class="cw-out link-underline" type="button" data-cw-out hidden>Blow them out</button>
+      </figcaption>
+    </figure>
+
+    <div class="player-row">
+      <div class="wave-player" data-wave={t.id} data-reveal>
+        <button class="big-play" type="button" data-play={t.id} aria-label={`Play ${t.title}`} data-cursor="link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        </button>
+        <div class="wave" data-seek={t.id} role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax={t.duration} aria-valuenow="0">
+          {t.peaks.map((p) => <i style={`--h:${p}`}></i>)}
+        </div>
+        <span class="time"><span data-time-cur={t.id}>0:00</span> / {fmtTime(t.duration)}</span>
+      </div>
+      <p class="play-note" data-reveal>Play it, and the candles light night by night as the song goes.</p>
+      <a class="spotify link-underline" href={t.spotify} target="_blank" rel="noopener" data-cursor="link">Also on Spotify ↗</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .featured {
+    position: relative; isolation: isolate; overflow: clip;
+    padding: clamp(100px, 11vw, 170px) 0 clamp(90px, 10vw, 150px);
+    background: radial-gradient(60% 70% at 78% 45%, #3a2a5c 0%, var(--bg) 70%);
+  }
+  .embers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .content {
+    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-areas: 'copy cw' 'player cw'; column-gap: clamp(32px, 5vw, 90px); align-items: start;
+  }
+  .copy { grid-area: copy; }
+  .cw { grid-area: cw; align-self: center; margin: 0; }
+  .player-row { grid-area: player; }
+  .title { max-width: 11ch; margin: 22px 0 40px; }
+  .body { max-width: 36rem; }
+  .credit { margin-top: 18px; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); }
+
+  /* ---------------- the window: layers placed in % of the scene picture */
+  .cw-scene { position: relative; aspect-ratio: var(--ar); container-type: inline-size; user-select: none; -webkit-user-select: none; }
+  .cw-scene > *, .cw-stage > * { position: absolute; }
+  /* the pictures (view, scene, the candles' light) as one group, its edges dissolving into the night wall; the
+     flames and the shamash live outside it, so their animation never re-composites the masked group */
+  .cw-stage {
+    inset: 0; isolation: isolate; pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 21%, #000 89%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 21%, #000 89%, transparent);
+    mask-composite: intersect;
+  }
+  .cw-view { overflow: hidden; }
+  .cw-view img { width: 100%; height: 100%; display: block; }
+  /* inside the masked group nothing fades: candlelight comes and goes with the flame (one re-composite, not 40) */
+  .refl {
+    position: absolute; width: 9%; aspect-ratio: 0.8; translate: -50% -50%; border-radius: 50%; opacity: 0;
+    background: radial-gradient(closest-side, rgb(255 205 130 / 0.32), rgb(255 170 90 / 0.08) 60%, transparent);
+  }
+  .refl:global(.on) { opacity: 1; }
+  .cw-base { inset: 0; width: 100%; height: 100%; }
+  .cw-light { mix-blend-mode: screen; visibility: hidden; pointer-events: none; }
+  .cw-light:global(.on) { visibility: visible; }
+  .cw-glow { inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(48% 40% at 50% 40%, rgb(255 190 110 / 0.16), transparent 70%); mix-blend-mode: screen; }
+  .cw:global(.is-full) .cw-glow { opacity: 1; }
+  .cw-cup { pointer-events: none; z-index: 3; }
+  .cw-sham { z-index: 2; cursor: grab; touch-action: none; transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .cw-sham::before { content: ''; position: absolute; inset: -4% -160%; }   /* a thumb-sized grip round the thin candle */
+  .cw-sham img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .cw-sham:global(.is-held) { cursor: grabbing; transition: none; z-index: 6; }
+
+  /* flames: a wrapper leans (pointer breeze), the flame flickers inside it */
+  .fl { width: 0; height: 0; z-index: 4; pointer-events: none; }
+  .cw-sham .fl { position: absolute; }
+  .flame {
+    position: absolute; left: -0.72cqw; top: -3.35cqw; width: 1.44cqw; height: 3.7cqw; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+    background: radial-gradient(60% 72% at 50% 74%, #fff 0 16%, #ffe0a0 34%, #ffa64a 66%, rgb(240 120 50 / 0) 76%);
+    transform-origin: 50% 92%; scale: 0; opacity: 0; transition: scale 0.45s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.3s;
+  }
+  .flame::before { content: ''; position: absolute; left: 30%; right: 30%; bottom: 6%; height: 22%; border-radius: 50%; background: rgb(90 130 255 / 0.55); filter: blur(0.6px); }
+  .flame::after { content: ''; position: absolute; left: -260%; right: -260%; top: -90%; bottom: -90%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 196 110 / 0.34), rgb(255 160 80 / 0.1) 55%, transparent); }
+  .flame:global(.on) { scale: calc(1 + var(--amp, 0) * 0.2); opacity: 1; animation: flick var(--d, 2.4s) ease-in-out infinite; }
+  .cw:global(.is-away) .flame { animation-play-state: paused; }
+  @keyframes flick { 0%, 100% { transform: rotate(-2deg) scaleY(1); } 23% { transform: rotate(2.4deg) scaleY(1.07) scaleX(0.95); } 51% { transform: rotate(-0.8deg) scaleY(0.94); } 74% { transform: rotate(1.4deg) scaleY(1.04); } }
+  .smoke { position: absolute; left: -0.5cqw; top: -2cqw; width: 1cqw; height: 4cqw; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(50% 50% at 50% 60%, rgb(220 220 235 / 0.55), transparent 70%); filter: blur(1px); }
+  .smoke:global(.puff) { animation: puff 1.7s ease-out forwards; }
+  @keyframes puff { 0% { opacity: 0.9; transform: translateY(0) scale(0.6, 0.6); } 100% { opacity: 0; transform: translate(0.8cqw, -7cqw) scale(1.8, 2.6) rotate(12deg); } }
+
+  .cw-hit { z-index: 5; border-radius: 8px; cursor: pointer; }
+  .cw-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cw-cap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; align-items: baseline; margin-top: 4px; font-size: 0.74rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+  .cw-night { transition: color 0.6s; }
+  .cw:global(.is-full) .cw-night { color: var(--accent); }
+  .cw-out { font-size: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--text-faint); }
+  .cw-out[hidden] { display: none; }
+
+  /* ---------------- the player */
+  .wave-player {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px;
+    max-width: 760px; margin-top: 16px; padding: 18px 26px 18px 18px;
+    border-radius: 999px; background: rgb(var(--bg-rgb) / 0.55); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .big-play {
+    width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--bg);
+    box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0.5);
+    transition: transform 0.5s var(--ease-out);
+  }
+  .big-play:hover { transform: scale(1.06); }
+  .big-play:global(.is-playing) { animation: pulse 2s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 18px rgb(var(--accent-rgb) / 0); } 100% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0); } }
+  .big-play svg { width: 22px; height: 22px; fill: currentColor; }
+  .big-play .i-pause { display: none; }
+  .big-play:global(.is-playing) .i-play { display: none; }
+  .big-play:global(.is-playing) .i-pause { display: block; }
+
+  .wave { --p: 0; display: flex; align-items: center; gap: 2px; height: 56px; cursor: pointer; }
+  .wave i {
+    flex: 1; height: calc(var(--h) * 100%); min-height: 3px; border-radius: 2px;
+    background: rgb(var(--text-rgb) / 0.22);
+  }
+  .wave :global(i.on) { background: var(--accent); }
+  .time { font-size: 0.82rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .play-note { margin-top: 18px; margin-left: 8px; font-size: 0.85rem; color: var(--text-faint); }
+  .spotify { display: inline-block; margin-top: 14px; margin-left: 8px; font-size: 0.92rem; color: var(--text-dim); }
+
+  @media (max-width: 900px) {
+    .content { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'copy' 'cw' 'player'; }
+    .cw { margin: 30px calc(var(--pad) * -0.6) 0; }
+    .title { margin-bottom: 28px; }
+    .wave-player { grid-template-columns: auto minmax(0, 1fr); border-radius: 28px; }
+    .time { grid-column: 1 / -1; }
+    .wave i:nth-child(2n) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flame:global(.on) { animation: none; }
+    .smoke:global(.puff) { animation: none; }
+  }
+</style>

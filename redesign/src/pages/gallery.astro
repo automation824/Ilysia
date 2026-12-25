@@ -1,0 +1,399 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { gallery } from '../lib/content';
+import { img, hasImg } from '../lib/assets';
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const groups = gallery.map((g) => ({ ...g, id: slug(g.title) }));
+
+// optimise every photo: two grid sizes + one full-screen size (WebP)
+const items = (
+  await Promise.all(
+    groups.flatMap((g) =>
+      g.images.filter(hasImg).map(async (key, n) => {
+        const meta = img(key);
+        const [s, m, full] = await Promise.all([
+          getImage({ src: meta, width: Math.min(420, meta.width), format: 'webp', quality: 72 }),
+          getImage({ src: meta, width: Math.min(840, meta.width), format: 'webp', quality: 72 }),
+          getImage({ src: meta, width: Math.min(2000, meta.width), format: 'webp', quality: 80 }),
+        ]);
+        return { group: g.id, caption: g.title, n: n + 1, s, m, full, w: meta.width, h: meta.height };
+      }),
+    ),
+  )
+);
+const total = items.length;
+const counts = groups.map((g) => ({ id: g.id, title: g.title, n: g.images.filter(hasImg).length }));
+const flyData = JSON.stringify(items.map((it) => ({ g: it.group, t: it.caption, s: it.s.src, m: it.m.src, w: it.w, h: it.h })));
+---
+<Base title="Gallery · Ilysia Pierce" description="Photographs of Ilysia Pierce in the studio, on stage and at celebrations.">
+  <script is:inline>
+    // fly-through (default) or classic grid; reduced motion always gets the grid
+    (function () { var v = 'grid'; try { v = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'grid' : localStorage.getItem('ilysia-gview') || 'fly'; } catch (e) {} document.documentElement.dataset.gview = v; })();
+  </script>
+
+  <!-- ============================================================ fly-through: her signature made of photos, then a tunnel of memories -->
+  <section class="fly night" data-fly data-items={flyData} data-groups={JSON.stringify(counts)} aria-label="Fly through the photo gallery">
+    <div class="fly-stage">
+      <canvas class="fly-canvas" data-fly-canvas aria-hidden="true"></canvas>
+      <div class="fly-intro container" data-fly-intro>
+        <span class="eyebrow">Gallery · {total} photographs</span>
+        <h1 class="display fly-title">Moments in <em>light</em></h1>
+      </div>
+      <p class="fly-hint" data-fly-hint><span class="mouse" aria-hidden="true"></span>Scroll to fly through {total} memories</p>
+      <div class="fly-top container">
+        <div class="fly-chips" role="toolbar" aria-label="Jump to an event">
+          {counts.map((g) => <button type="button" class="fchip" data-fly-group={g.id}>{g.title} <span>{g.n}</span></button>)}
+        </div>
+        <div class="view-switch" role="group" aria-label="Gallery view">
+          <button type="button" data-gview-set="fly" aria-pressed="true">Fly</button>
+          <button type="button" data-gview-set="grid" aria-pressed="false">Table</button>
+        </div>
+      </div>
+      <div class="fly-hud container" data-fly-hud>
+        <div>
+          <span class="eyebrow">Now passing</span>
+          <p class="hud-group" data-fly-label>{counts[0].title}</p>
+        </div>
+        <div class="hud-right">
+          <span class="hud-count"><span data-fly-count>1</span> / {total}</span>
+          <span class="hud-bar" aria-hidden="true"><i data-fly-bar></i></span>
+        </div>
+      </div>
+      <div class="fly-end" data-fly-end>
+        <p class="end-title">That’s all <em>{total}</em> moments.</p>
+        <div class="end-cta">
+          <button type="button" class="btn btn-gold" data-fly-restart>Fly again ↑</button>
+          <button type="button" class="btn btn-ghost" data-gview-set="grid">Lay them on the light table</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ the light table (the grid view; reduced motion always gets it) -->
+  <div class="grid-mode">
+    <section class="lt-room night" aria-labelledby="lt-title">
+      <div class="container lt-head">
+        <div>
+          <span class="eyebrow" data-hero-in>Gallery · {total} slides</span>
+          <h1 id="lt-title" class="lt-title" data-hero-split>Moments in <em>light</em></h1>
+          <p class="lt-lede" data-hero-in>{total} photographs from the studio, the stage and the celebrations along the way, laid out on the light table. Hold the loupe over a slide; click to project it.</p>
+        </div>
+        <div class="view-switch" role="group" aria-label="Gallery view" data-hero-in>
+          <button type="button" data-gview-set="fly" aria-pressed="false">Fly through</button>
+          <button type="button" data-gview-set="grid" aria-pressed="true">Light table</button>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="filters" role="toolbar" aria-label="Filter photos" data-reveal>
+          <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All <span>{total}</span></button>
+          {groups.map((g) => (
+            <button type="button" class="chip" data-filter={g.id} aria-pressed="false">{g.title} <span>{g.images.filter(hasImg).length}</span></button>
+          ))}
+        </div>
+
+        <div class="lt-table" data-gallery data-lt>
+          {groups.map((g) => (
+            <section class="lt-group" aria-label={g.title}>
+              <h2 class="lt-label"><span>{g.title}</span><i>{counts.find((c) => c.id === g.id)?.n}</i></h2>
+              <div class="lt-slides">
+                {items.map((it, i) => it.group === g.id && (
+                  <a class="tile" href={it.full.src} data-group={it.group} data-caption={it.caption} data-w={it.w} data-h={it.h} style={`--r:${(((i * 37) % 9) - 4) * 0.55}deg`}>
+                    <span class="mount">
+                      <span class:list={['win', it.w >= it.h ? 'land' : 'port']}>
+                        <img src={it.s.src} srcset={`${it.s.src} 420w, ${it.m.src} 840w`} sizes="(max-width: 640px) 30vw, 150px"
+                          width={it.w} height={it.h} loading="lazy" decoding="async" alt={`${it.caption} — photo ${it.n}`} />
+                      </span>
+                      <span class="no" aria-hidden="true">No. {i + 1}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ))}
+          <span class="loupe" data-loupe aria-hidden="true"><span class="loupe-img" data-loupe-img></span></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- the photo viewer: a slide projector in a dark room (scripts/projector.ts) -->
+  <dialog class="pj night" data-lightbox aria-label="Photo viewer">
+    <div class="pj-room" aria-hidden="true"></div>
+    <svg class="pj-beam" data-pj-beam aria-hidden="true" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="pj-beam-g" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#ffecc8" stop-opacity="0.36" />
+          <stop offset="0.5" stop-color="#ffecc8" stop-opacity="0.1" />
+          <stop offset="1" stop-color="#ffecc8" stop-opacity="0.03" />
+        </linearGradient>
+      </defs>
+      <path data-pj-beam-path fill="url(#pj-beam-g)" />
+    </svg>
+    <canvas class="pj-motes" data-pj-motes aria-hidden="true"></canvas>
+
+    <header class="pj-top">
+      <div class="pj-title">
+        <span class="eyebrow">Moments in light</span>
+        <p class="pj-group" data-pj-group></p>
+      </div>
+      <div class="pj-actions">
+        <span class="pj-count" data-pj-count></span>
+        <button class="pj-play" type="button" data-pj-play aria-pressed="false">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="16" /><circle class="ring" cx="18" cy="18" r="16" pathLength="100" /><path class="ico-play" d="M14.5 11.5v13l10-6.5z" /><path class="ico-pause" d="M13.5 11.5h3v13h-3zM19.5 11.5h3v13h-3z" /></svg>
+          <span data-pj-play-l>Slideshow</span>
+        </button>
+        <button class="pj-close" type="button" data-pj-close aria-label="Close viewer" autofocus>✕</button>
+      </div>
+    </header>
+    <div class="pj-chips" data-pj-chips role="toolbar" aria-label="Jump to an event"></div>
+
+    <figure class="pj-screen" data-pj-screen>
+      <span class="pj-frame" data-pj-frame><img class="pj-img" data-pj-img alt="" /></span>
+      <figcaption class="visually-hidden" aria-live="polite" data-pj-live></figcaption>
+    </figure>
+
+    <button type="button" class="pj-nav prev" data-pj-prev aria-label="Previous photo">←</button>
+    <button type="button" class="pj-nav next" data-pj-next aria-label="Next photo">→</button>
+    <div class="pj-tray" data-pj-tray role="group" aria-label="Slides"></div>
+    <p class="pj-hint" aria-hidden="true">← → change slides · P slideshow · click the photo for lights down</p>
+  </dialog>
+</Base>
+
+<style>
+  /* ------------------------------------------------ view modes */
+  .fly { display: none; }
+  :global(html[data-gview='fly']) .fly { display: block; }
+  :global(html[data-gview='fly']) .grid-mode { display: none; }
+  :global(html[data-gview='fly']) :global(.footer.night) { border-top: 0; }
+
+  /* ------------------------------------------------ fly-through stage */
+  .fly { position: relative; height: 2100vh; background: #12143e; }
+  .fly-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate;
+    background: radial-gradient(70% 60% at 50% 45%, #2a2470 0%, #161848 55%, #0c0d2c 100%); }
+  .fly-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .fly-intro { position: absolute; left: 0; right: 0; top: 118px; z-index: 2; pointer-events: none; transition: opacity 0.5s; }
+  .fly-title { font-size: clamp(2.6rem, 6vw, 6.4rem); margin-top: 14px; text-shadow: 0 6px 40px rgb(8 8 30 / 0.8); }
+  .fly-hint { position: absolute; left: 50%; bottom: 46px; translate: -50% 0; z-index: 2; display: flex; align-items: center; gap: 14px;
+    font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; transition: opacity 0.5s; }
+  .mouse { width: 22px; height: 34px; border-radius: 12px; border: 1.5px solid var(--text-dim); position: relative; }
+  .mouse::after { content: ''; position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); animation: wheel 1.6s ease-in-out infinite; }
+  @keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(10px); opacity: 0; } 100% { opacity: 0; } }
+
+  .fly-top { position: absolute; left: 0; right: 0; top: 96px; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 16px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+  .fly-top:global(.is-on) { opacity: 1; pointer-events: auto; }
+  .fly-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .fly-chips::-webkit-scrollbar { display: none; }
+  .fchip { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 0.78rem; color: var(--text-dim);
+    background: rgb(20 20 60 / 0.6); border: 1px solid var(--line); transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+  .fchip span { font-size: 0.68rem; opacity: 0.7; margin-left: 4px; }
+  .fchip:hover { color: var(--text); border-color: var(--accent); }
+  .fchip:global(.is-current) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  .view-switch { display: inline-flex; flex: none; padding: 4px; border-radius: 999px; background: rgb(20 20 60 / 0.6); border: 1px solid var(--line); }
+  .view-switch button { height: 32px; padding: 0 16px; border-radius: 999px; font-size: 0.82rem; color: var(--text-dim); transition: background-color 0.3s, color 0.3s; }
+  .view-switch button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+  .view-switch.on-light { margin-top: 30px; background: rgb(var(--text-rgb) / 0.06); }
+
+  .fly-hud { position: absolute; left: 0; right: 0; bottom: 34px; z-index: 3; display: flex; justify-content: space-between; align-items: end; gap: 20px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+  .fly-hud:global(.is-on) { opacity: 1; }
+  .hud-group { font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.05; margin-top: 8px; text-shadow: 0 2px 24px rgb(0 0 0 / 0.6); }
+  .hud-right { display: grid; justify-items: end; gap: 10px; }
+  .hud-count { font-size: 0.8rem; letter-spacing: 0.14em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .hud-bar { width: 220px; height: 2px; background: var(--line); overflow: hidden; }
+  .hud-bar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+
+  .fly-end { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 28px; text-align: center;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(18 20 62 / 0.85), rgb(12 13 44 / 0.4)); opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0s 0.6s; }
+  .fly-end:global(.is-on) { opacity: 1; visibility: visible; transition: opacity 0.6s; }
+  .end-title { font-family: var(--serif); font-size: clamp(2.4rem, 5vw, 4.6rem); line-height: 1; }
+  .end-title em { color: var(--accent); }
+  .end-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  @media (max-width: 700px) {
+    .fly-top { top: 80px; flex-direction: column; align-items: stretch; }
+    .view-switch { align-self: flex-end; }
+    .hud-bar { width: 120px; }
+    .fly-hud { bottom: 78px; }
+    .fly-hint { bottom: 84px; }
+    .fly-intro { top: 150px; }
+  }
+
+  /* ---------------------------------------------- the light table */
+  .lt-room { padding: clamp(110px, 13vh, 140px) 0 clamp(100px, 11vw, 160px); background: radial-gradient(70% 45% at 50% 30%, #262a78, #161848 60%, #0d0e2c); }
+  .lt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 40px; }
+  .lt-title { margin-top: 14px; font-family: var(--serif); font-weight: 400; font-size: clamp(3rem, 7vw, 6.4rem); line-height: 0.95; letter-spacing: -0.03em; }
+  .lt-title :global(em), .lt-title em { font-style: italic; color: var(--accent); padding-right: 0.06em; }
+  .lt-lede { margin-top: 18px; max-width: 36rem; color: var(--text-dim); }
+  .lt-head .view-switch { background: rgb(246 239 230 / 0.06); }
+
+  /* event filters: strips of masking tape */
+  .filters { display: flex; flex-wrap: wrap; gap: 12px 10px; margin-top: clamp(36px, 5vw, 56px); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 18px; rotate: var(--tr, -1deg);
+    background: rgb(250 236 200 / 0.86); color: #3a2c3a; font-size: 0.86rem;
+    clip-path: polygon(0 8%, 3% 0, 97% 4%, 100% 0, 99% 50%, 100% 96%, 96% 100%, 4% 96%, 0 100%, 1% 50%);
+    transition: background-color 0.3s, color 0.3s, rotate 0.4s var(--ease-out), translate 0.4s var(--ease-out);
+  }
+  .chip:nth-child(even) { --tr: 1.2deg; }
+  .chip:nth-child(3n) { --tr: -0.4deg; }
+  .chip span { font-size: 0.72rem; color: rgb(58 44 58 / 0.6); font-variant-numeric: tabular-nums; }
+  .chip:hover { translate: 0 -2px; rotate: 0deg; }
+  .chip:global(.is-active) { background: #f2b35c; color: #1d2160; }
+  .chip:global(.is-active) span { color: rgb(29 33 96 / 0.6); }
+
+  /* the table: lit from below, in a dark bezel */
+  .lt-table {
+    position: relative; margin-top: 30px; padding: clamp(22px, 4vw, 56px); border-radius: 22px; color: #3a2c3a;
+    background:
+      repeating-linear-gradient(0deg, rgb(120 100 80 / 0.05) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgb(120 100 80 / 0.05) 0 1px, transparent 1px 44px),
+      radial-gradient(120% 80% at 50% 35%, #fffef9 0%, #fbf6ea 50%, #eee4cf 100%);
+    box-shadow: 0 0 0 10px #1b1d4a, 0 0 0 11px rgb(242 179 92 / 0.25), 0 0 120px 24px rgb(255 238 205 / 0.16), 0 60px 100px -40px #000;
+  }
+  .lt-group + .lt-group { margin-top: clamp(36px, 4vw, 56px); }
+  .lt-group:not(:has(.tile:not(:global(.is-hidden)))) { display: none; }
+  .lt-label {
+    display: inline-flex; align-items: baseline; gap: 10px; margin: 0 0 20px -6px; padding: 6px 16px 6px 14px; rotate: -1.5deg;
+    background: rgb(250 236 200 / 0.9); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(1.15rem, 1.6vw, 1.45rem); color: #3a2c3a;
+  }
+  .lt-label i { font-family: var(--sans); font-style: normal; font-size: 0.72rem; color: rgb(58 44 58 / 0.55); }
+  .lt-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 18px; }
+  .tile { position: relative; display: block; rotate: var(--r, 0deg); transition: rotate 0.4s var(--ease-out), translate 0.4s var(--ease-out); }
+  .tile:hover, .tile:focus-visible { rotate: 0deg; translate: 0 -4px; z-index: 2; }
+  .tile:global(.is-hidden) { display: none; }
+  .mount {
+    position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px;
+    background: linear-gradient(160deg, #f6eee0, #e2d3b8); box-shadow: 0 8px 14px -8px rgb(60 40 20 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.55);
+    transition: box-shadow 0.4s;
+  }
+  .tile:hover .mount, .tile:focus-visible .mount { box-shadow: 0 14px 22px -10px rgb(60 40 20 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.55); }
+  .win { display: block; overflow: hidden; border-radius: 2px; background: #2a2240; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+  .win.land { width: 80%; aspect-ratio: 3 / 2; }
+  .win.port { height: 80%; aspect-ratio: 2 / 3; }
+  .win img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .no { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-family: var(--serif); font-style: italic; font-size: 0.66rem; color: #6d5a48; }
+  /* the loupe (fine pointers; scripts/lighttable.ts) */
+  .loupe {
+    position: absolute; left: 0; top: 0; z-index: 6; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; overflow: hidden;
+    border: 6px solid #2a2240; background: #fff; pointer-events: none; opacity: 0; transition: opacity 0.25s; will-change: transform;
+    box-shadow: 0 0 0 2px rgb(242 179 92 / 0.7), 0 22px 36px -12px rgb(0 0 0 / 0.6);
+  }
+  .loupe:global(.is-on) { opacity: 1; }
+  /* the loupe is the cursor over the table: the site cursor steps aside */
+  :global(html.has-cursor:has(.loupe.is-on) .cursor) { opacity: 0; }
+  .loupe::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 20px rgb(0 0 0 / 0.35); background: radial-gradient(60% 50% at 30% 22%, rgb(255 255 255 / 0.32), transparent 60%); }
+  .loupe-img { position: absolute; inset: 0; background-repeat: no-repeat; }
+
+  /* ---------------------------------------------- the projector (photo viewer) */
+  .pj {
+    position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+    color: var(--text); background: radial-gradient(70% 60% at 50% 38%, #1c1d4c 0%, #0d0e2c 55%, #060716 100%);
+  }
+  .pj::backdrop { background: rgb(6 7 22 / 0.6); }
+  .pj[open] { display: block; }
+  .pj-room { position: absolute; inset: 0; }
+  .pj-beam { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; mix-blend-mode: screen; }
+  :global(html.low-gfx) .pj-beam { mix-blend-mode: normal; }
+  .pj-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+  .pj-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px var(--pad) 0; }
+  .pj-group { margin-top: 6px; font-family: var(--serif); font-size: clamp(1.4rem, 2.4vw, 2.1rem); line-height: 1.05; }
+  .pj-actions { display: flex; align-items: center; gap: 12px; }
+  .pj-count { font-variant-numeric: tabular-nums; font-size: 0.82rem; letter-spacing: 0.12em; color: var(--accent); margin-right: 6px; }
+  .pj-play {
+    display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 6px; border-radius: 999px;
+    border: 1px solid rgb(var(--text-rgb) / 0.22); font-size: 0.86rem; transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .pj-play:hover { border-color: var(--accent); }
+  .pj-play svg { width: 34px; height: 34px; rotate: -90deg; }
+  .pj-play .ring-bg { fill: none; stroke: rgb(var(--text-rgb) / 0.14); stroke-width: 2; }
+  .pj-play .ring { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 100; stroke-dashoffset: 100; }
+  .pj-play .ico-play, .pj-play .ico-pause { fill: currentColor; transform-origin: 18px 18px; rotate: 90deg; }
+  .pj-play .ico-pause { display: none; }
+  .pj-play[aria-pressed='true'] .ico-play { display: none; }
+  .pj-play[aria-pressed='true'] .ico-pause { display: inline; }
+  .pj-play:global(.is-tick) .ring { animation: pj-ring 4.5s linear forwards; }
+  @keyframes pj-ring { to { stroke-dashoffset: 0; } }
+  .pj-close { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgb(var(--text-rgb) / 0.22); display: grid; place-items: center; font-size: 1rem; transition: background-color 0.3s, color 0.3s; }
+  .pj-close:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .pj-chips {
+    position: absolute; z-index: 5; top: 96px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; padding: 0 var(--pad);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .pj-chips::-webkit-scrollbar { display: none; }
+  .pj-chips[hidden] { display: none; }
+  .pj-chips :global(.pj-chip) {
+    flex: none; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid rgb(var(--text-rgb) / 0.16); font-size: 0.78rem; color: var(--text-dim); transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .pj-chips :global(.pj-chip i) { font-style: normal; font-size: 0.7rem; color: var(--text-faint); }
+  .pj-chips :global(.pj-chip:hover) { color: var(--text); border-color: rgb(var(--text-rgb) / 0.4); }
+  .pj-chips :global(.pj-chip.is-on) { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .pj-chips :global(.pj-chip.is-on i) { color: rgb(var(--bg-rgb) / 0.7); }
+
+  /* the screen: the space between the labels and the tray */
+  .pj-screen { position: absolute; z-index: 3; top: 152px; bottom: 196px; left: 0; right: 0; margin: 0; display: grid; place-items: center; pointer-events: none; }
+  .pj-img {
+    display: block; max-width: min(84vw, 1500px); max-height: calc(100dvh - 152px - 196px); width: auto; height: auto; pointer-events: auto; cursor: zoom-in; border-radius: 3px; touch-action: pan-y;
+    box-shadow: 0 0 0 1px rgb(255 240 215 / 0.08), 0 0 90px 8px rgb(255 228 186 / 0.14), 0 40px 80px -30px #000;
+  }
+  /* lights down = the photo is zoomed by a transform (scripts/projector.ts): no re-layout, nothing re-rastered per frame */
+  .pj-frame { display: block; transform-origin: 50% 50%; }
+  .pj:global(.is-focus) .pj-img { cursor: zoom-out; }
+  .pj-top, .pj-chips, .pj-tray, .pj-nav, .pj-hint { transition: opacity 0.5s; }
+  .pj:global(.is-focus) :is(.pj-top, .pj-chips, .pj-tray, .pj-nav, .pj-hint) { opacity: 0; pointer-events: none; }
+  .pj:global(.is-focus) :is(.pj-beam, .pj-motes) { visibility: hidden; }   /* full-screen layers: no fade */
+
+  .pj-nav {
+    position: absolute; z-index: 6; top: calc(148px + (100dvh - 344px) / 2); translate: 0 -50%; width: 56px; height: 56px; border-radius: 50%;
+    border: 1px solid rgb(var(--text-rgb) / 0.22); display: grid; place-items: center; font-size: 1.2rem; background: rgb(var(--bg-rgb) / 0.55);
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .pj-nav:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .pj-nav.prev { left: clamp(12px, 2vw, 28px); }
+  .pj-nav.next { right: clamp(12px, 2vw, 28px); }
+
+  /* the carousel tray of slide mounts (positions set by scripts/projector.ts) */
+  .pj-tray { position: absolute; z-index: 4; left: 50%; bottom: 0; width: 0; height: 196px; pointer-events: none; }
+  .pj-tray :global(.pj-slot) { position: absolute; left: -48px; bottom: 30px; width: 96px; height: 96px; pointer-events: auto; border-radius: 9px; }
+  .pj-tray :global(.pj-slot[aria-hidden]) { pointer-events: none; }
+  .pj-tray :global(.pj-mount) {
+    position: relative; display: block; width: 100%; height: 100%; padding: 14px 14px 18px; border-radius: 9px;
+    background: linear-gradient(160deg, #f6eee0, #e4d6bd); box-shadow: 0 10px 18px -8px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  }
+  .pj-tray :global(.pj-mount img) { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2px; filter: saturate(0.85) brightness(0.85); transition: filter 0.4s; }
+  .pj-tray :global(.pj-no) { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-family: var(--serif); font-style: italic; font-size: 0.7rem; color: #6d5a48; }
+  .pj-tray :global(.pj-slot:hover .pj-mount img), .pj-tray :global(.pj-slot.is-gate .pj-mount img) { filter: none; }
+  .pj-tray :global(.pj-slot.is-gate .pj-mount) { box-shadow: 0 0 0 2px var(--accent), 0 0 30px 6px rgb(242 179 92 / 0.35), 0 10px 18px -8px rgb(0 0 0 / 0.7); }
+  .pj-tray :global(.pj-slot:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .pj-hint { position: absolute; z-index: 5; right: var(--pad); top: 76px; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); }
+  @media (max-width: 1100px), (pointer: coarse) { .pj-hint { display: none; } }
+  .pj-chips { top: 104px; }
+  @media (max-width: 700px) {
+    .pj-top { padding-top: 14px; }
+    .pj-play { padding: 0 6px; }
+    .pj-play [data-pj-play-l] { display: none; }
+    .pj-count { display: none; }
+    .pj-chips { top: 86px; justify-content: flex-start; }
+    .pj-screen { top: 132px; }
+    .pj-screen { top: 132px; bottom: 150px; }
+    .pj-img { max-width: 94vw; max-height: calc(100dvh - 132px - 150px); }
+    .pj-tray { height: 150px; }
+    .pj-tray :global(.pj-slot) { left: -33px; bottom: 26px; width: 66px; height: 66px; }
+    .pj-tray :global(.pj-mount) { padding: 9px 9px 13px; border-radius: 7px; }
+    .pj-tray :global(.pj-no) { font-size: 0.56rem; bottom: 1px; }
+    .pj-nav { top: calc(132px + (100dvh - 282px) / 2); width: 42px; height: 42px; font-size: 1rem; }
+    .pj-nav.prev { left: 6px; }
+    .pj-nav.next { right: 6px; }
+  }
+  @media (max-width: 700px) {
+    .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }
+    .filters::-webkit-scrollbar { display: none; }
+    .chip { flex: none; }
+    .lt-slides { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+    .lt-table { padding: 18px 14px; }
+  }
+</style>

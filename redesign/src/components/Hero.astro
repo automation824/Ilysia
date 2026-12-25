@@ -1,0 +1,144 @@
+---
+import { Picture } from 'astro:assets';
+import Signature from './Signature.astro';
+import portrait from '../assets/photos/hero-portrait.jpg';
+---
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <canvas class="embers" data-embers aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="inner container">
+    <div class="copy">
+      <h1 id="hero-title">
+        <span class="eyebrow" data-hero-in>Ilysia Pierce · Singer, Cantor &amp; Recording Artist</span>
+        <span class="display title" data-hero-split>Songs about G‑d, <em>light</em> &amp; gratitude</span>
+      </h1>
+      <p class="lede" data-hero-in>
+        <strong>BLESSED</strong> — the debut album. A collection of beautiful interfaith spiritual songs,
+        now streaming everywhere.
+      </p>
+      <div class="cta" data-hero-in>
+        <button class="btn btn-gold" type="button" data-play="something-about-those-candles" data-cursor="link">
+          <span class="play-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path class="i-play" d="M8 5.5v13l11-6.5z" fill="currentColor" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+          </span>
+          <span>Play “Those Candles”</span>
+        </button>
+        <a class="btn btn-ghost" href="#music" data-cursor="link">Explore the album</a>
+      </div>
+    </div>
+
+    <figure class="arch-wrap" data-hero-arch>
+      <div class="arch-outline" aria-hidden="true"></div>
+      <div class="arch">
+        <Picture
+          src={portrait}
+          formats={['avif', 'webp']}
+          widths={[420, 640, 900, 1126]}
+          sizes="(max-width: 900px) 78vw, 34vw"
+          alt="Ilysia Pierce in a flowing red gown, smiling, with golden sunlight behind her"
+          loading="eager"
+          fetchpriority="high"
+          class="arch-img"
+        />
+      </div>
+      <Signature class="hero-sig" variant="draw" />
+      <figcaption class="arch-cap">From the album <em>Blessed</em></figcaption>
+    </figure>
+  </div>
+
+  <div class="foot container" data-hero-in>
+    <a class="scroll-cue" href="#music" aria-label="Scroll to the album">
+      <span class="line" aria-hidden="true"></span><span>Scroll</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative; isolation: isolate;
+    min-height: max(100svh, 720px);
+    display: grid; grid-template-rows: 1fr auto;
+    padding-top: 120px;
+    overflow: clip;
+    background:
+      radial-gradient(60% 70% at 72% 42%, rgb(var(--accent-rgb) / 0.16), transparent 70%),
+      radial-gradient(50% 60% at 10% 100%, rgb(var(--accent-2-rgb) / 0.35), transparent 70%),
+      var(--bg);
+  }
+  .embers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .vignette {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.55));
+  }
+
+  .inner {
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center; gap: clamp(32px, 5vw, 96px);
+  }
+
+  h1 { display: grid; gap: 28px; font-weight: 400; }
+  .title { font-size: clamp(3.3rem, 7.6vw, 9.4rem); max-width: 11ch; }
+  .lede { margin-top: 30px; font-size: 1.1rem; }
+  .lede strong { color: var(--text); font-weight: 600; letter-spacing: 0.06em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
+
+  .play-ico { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -12px; border-radius: 50%; background: var(--bg); color: var(--accent); }
+  .play-ico svg { width: 14px; height: 14px; }
+  .i-pause { display: none; }
+  :global(.is-playing) > .play-ico .i-play { display: none; }
+  :global(.is-playing) > .play-ico .i-pause { display: block; }
+
+  /* ------------------------------------------------ arch portrait */
+  .arch-wrap { position: relative; justify-self: end; width: min(100%, 470px); }
+  .arch {
+    position: relative; aspect-ratio: 4 / 5; overflow: hidden;
+    border-radius: 999px 999px 28px 28px;
+    box-shadow: 0 40px 120px -30px rgb(var(--accent-rgb) / 0.35), 0 0 0 1px rgb(var(--accent-rgb) / 0.25);
+  }
+  .arch :global(.arch-img) { width: 100%; height: 100%; object-fit: cover; object-position: 42% 30%; transform: scale(1.08); }
+  .arch::after { /* warm wash so the photo sits inside the candlelit palette */
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgb(var(--bg-rgb) / 0.55)), radial-gradient(80% 60% at 50% 0%, rgb(255 217 158 / 0.18), transparent);
+  }
+  .arch-outline {
+    position: absolute; inset: -18px; z-index: -1;
+    border: 1px solid rgb(var(--accent-rgb) / 0.35);
+    border-radius: 999px 999px 40px 40px;
+  }
+  .arch-wrap :global(.hero-sig) {
+    position: absolute; left: -34%; bottom: -9%; width: 92%; height: auto; overflow: visible;
+    filter: drop-shadow(0 6px 24px rgb(0 0 0 / 0.5));
+  }
+  .arch-wrap :global(.hero-sig .sig-fill) { fill: var(--accent); }
+  .arch-wrap :global(.hero-sig .sig-stroke) { fill: none; stroke: var(--accent-hi); stroke-width: 2.4; stroke-linejoin: round; }
+  .arch-cap {
+    position: absolute; right: -6px; top: 50%; transform: translateY(-50%) rotate(180deg);
+    writing-mode: vertical-rl; margin-right: -46px;
+    font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-faint);
+  }
+  .arch-cap em { font-family: var(--serif); font-size: 1rem; letter-spacing: 0.02em; text-transform: none; color: var(--accent); }
+
+  /* ------------------------------------------------ footer row */
+  .foot {
+    display: flex; justify-content: space-between; align-items: end; gap: 24px;
+    padding-top: 48px; padding-bottom: 32px;
+    font-size: 0.78rem; letter-spacing: 0.08em; color: var(--text-faint);
+  }
+  .scroll-cue { display: inline-flex; align-items: center; gap: 14px; text-transform: uppercase; letter-spacing: 0.2em; }
+  .scroll-cue .line { position: relative; width: 1px; height: 52px; background: var(--line); overflow: hidden; }
+  .scroll-cue .line::after {
+    content: ''; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: var(--accent);
+    animation: cue 2.2s var(--ease-in-out) infinite;
+  }
+  @keyframes cue { to { top: 100%; } }
+
+  @media (max-width: 900px) {
+    .hero { padding-top: 104px; min-height: auto; }
+    .inner { grid-template-columns: 1fr; gap: 72px; }
+    .arch-wrap { justify-self: center; width: min(78vw, 420px); margin-top: 8px; }
+    .arch-wrap :global(.hero-sig) { left: -14%; bottom: -10%; width: 80%; }
+    .arch-cap { display: none; }
+    .foot { padding-top: 72px; }
+  }
+</style>

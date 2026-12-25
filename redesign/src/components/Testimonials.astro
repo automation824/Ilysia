@@ -1,0 +1,199 @@
+---
+/**
+ * "Kind words": each voice is a folded card standing on a walnut wall ledge, with the taper candle at its end
+ * (pictures rendered offline with three.js: public/home/kw-*.webp, placement in src/data/kind.json; the candle as
+ * before, data/home3d.json). The open card shows who it is from; the words themselves are read large below.
+ * The candle keeps time: it burns down while a card is open, then the next card opens. Click the candle to blow
+ * it out (the cards stay put) or light it again. Behaviour: scripts/kindwords.ts.
+ */
+import { Image } from 'astro:assets';
+import { img, hasImg } from '../lib/assets';
+import { testimonials } from '../lib/content';
+import H3 from '../data/home3d.json';
+import KW from '../data/kind.json';
+const tp = H3.taper.points, hc = H3['holder-back'].points.center;
+// portraits only for people (other entries use logos / unrelated photos on the old site)
+const PORTRAITS = new Set(['Roz Rothstein, CEO & Founder, StandWithUs', 'Michael Bell', 'Lady Beverly Cohn']);
+// a cover for each voice (motifs only: an olive branch for the interfaith concert, notes for the voice artist, …)
+const COVERS = ['olive', 'music', 'rose', 'lavender', 'night', 'water'] as const;
+const items = testimonials.map((t, i) => {
+  const [who, ...rest] = t.name.split(',');
+  const cover = COVERS[i % COVERS.length];
+  return { ...t, who: who.trim(), role: rest.join(',').trim(), cover, size: KW.cards[cover], portrait: PORTRAITS.has(t.name) && hasImg(t.image) ? img(t.image!) : null };
+});
+const LG = KW.ledge;
+---
+<section class="quotes" aria-labelledby="quotes-title" data-quotes style={`--ledge-h:${LG.hCm};--stand:${LG.standCm};--face:${((LG.faceTopCm + LG.faceBottomCm) / 2).toFixed(2)}`}>
+  <div class="container q-top">
+    <div class="q-side">
+      <span class="eyebrow" data-reveal>Kind words</span>
+      <h2 id="quotes-title" class="h2" data-split>What they <em>say</em></h2>
+      <p class="q-tip" data-reveal>Open a card to read it. The candle keeps time; blow it out to stay on one.</p>
+      <div class="ctrl" data-reveal>
+        <span class="count"><span data-q-cur>01</span> / {String(items.length).padStart(2, '0')}</span>
+        <button type="button" class="arrow" data-q-prev aria-label="Previous card" data-cursor="link">←</button>
+        <button type="button" class="arrow" data-q-next aria-label="Next card" data-cursor="link">→</button>
+      </div>
+    </div>
+    <div class="stage" aria-live="polite">
+      {items.map((t, i) => (
+        <figure class:list={['q', { 'is-active': i === 0, long: t.quote.length > 260, short: t.quote.length < 80 }]} data-q data-len={t.quote.length} aria-hidden={i === 0 ? undefined : 'true'}>
+          <blockquote><span class="mark" aria-hidden="true">“</span>{t.quote}</blockquote>
+          <figcaption>
+            {t.portrait ? <Image src={t.portrait} width={88} height={88} alt="" class="fc-pic" /> : <span class="fc-pic mono" aria-hidden="true">{t.who.charAt(0)}</span>}
+            <span>{t.who}{t.role && <span class="fc-role">{t.role}</span>}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+
+  <div class="shelf-wrap">
+    <div class="ledge" aria-hidden="true"></div>
+    <div class="container shelf-clip">
+      <div class="shelf" data-q-shelf>
+        {items.map((t, i) => (
+          <button class:list={['card', { 'is-open': i === 0 }]} type="button" data-q-to={i} aria-pressed={i === 0 ? 'true' : 'false'}
+            aria-label={`Kind words from ${t.who}`} style={`--w:${t.size.w};--h:${t.size.h};--tip:${[-1.2, 0.8, -0.5, 1.1, -0.9, 0.6][i % 6]}deg`} data-cursor="link">
+            <span class="c3d">
+              <span class="shadow" aria-hidden="true"></span>
+              <img class="pg" src="/home/kw-inside.webp" alt="" width="336" height="470" loading="lazy" decoding="async" />
+              <span class="pg-ink" aria-hidden="true">
+                {t.portrait ? <Image src={t.portrait} width={96} height={96} alt="" class="pg-pic" /> : <span class="pg-pic mono">{t.who.charAt(0)}</span>}
+                <span class="pg-from">kind words from</span>
+                <span class="pg-who">{t.who}</span>
+              </span>
+              <span class="cov">
+                <img class="out" src={`/home/kw-${t.cover}.webp`} alt="" loading="lazy" decoding="async" />
+                <span class="in"><img src="/home/kw-inside.webp" alt="" loading="lazy" decoding="async" /></span>
+              </span>
+            </span>
+            <span class="tag" aria-hidden="true">{t.who}</span>
+          </button>
+        ))}
+        <button class="candle" type="button" data-q-candle aria-pressed="false" aria-label="Blow out the candle (stays on this card)" data-cursor="link"
+          style={`--tw:${H3.taper.w};--th:${H3.taper.h};--tbx:${tp.base[0]};--tby:${tp.base[1]};--tipx:${tp.tip[0]};--tipy:${tp.tip[1]};--hw:${H3['holder-back'].w};--hcx:${hc[0]};--hdy:${(H3['holder-back'].h - hc[1]).toFixed(1)}`}>
+          <img class="h-back" src="/home/holder-back.webp" alt="" width={H3['holder-back'].w} height={H3['holder-back'].h} loading="lazy" decoding="async" />
+          <span class="c-clip"><span class="wax" data-q-bar><img src="/home/taper.webp" alt="" width={H3.taper.w} height={H3.taper.h} loading="lazy" decoding="async" /><span class="flame"></span><span class="smoke" data-q-smoke></span></span></span>
+          <img class="h-front" src="/home/holder-front.webp" alt="" width={H3['holder-front'].w} height={H3['holder-front'].h} loading="lazy" decoding="async" />
+        </button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<style>
+  .quotes {
+    --cm: clamp(7.4px, 0.78vw, 11px);   /* CSS px per rendered centimetre */
+    position: relative; padding-block: clamp(90px, 10vw, 150px) clamp(70px, 7vw, 110px); overflow-x: clip;
+    background: radial-gradient(60% 70% at 70% 0%, var(--bg-2), var(--bg) 75%); border-block: 1px solid var(--line);
+  }
+  .q-top { display: grid; grid-template-columns: minmax(0, 4.4fr) minmax(0, 7.2fr); gap: clamp(32px, 5vw, 96px); align-items: center; }
+  .q-side .h2 { margin-top: 18px; }
+  .q-tip { margin-top: 22px; max-width: 24rem; color: var(--text-dim); font-size: 0.95rem; }
+
+  /* ---------------- the ledge: a seamless walnut tile across the wall; the cards stand on its top */
+  .shelf-wrap { position: relative; margin-top: clamp(4px, 1vw, 16px); }
+  .ledge {
+    position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--ledge-h) * var(--cm)); pointer-events: none;
+    background: url('/home/kw-ledge.webp') 0 0 / calc(24 * var(--cm)) 100% repeat-x;
+  }
+  .ledge::after {   /* its soft shadow on the wall */
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(5 * var(--cm));
+    background: linear-gradient(rgb(70 40 24 / 0.26), rgb(70 40 24 / 0.08) 45%, transparent);
+  }
+  .shelf-clip { position: relative; }
+  .shelf {
+    display: flex; align-items: flex-end; gap: calc(3.6 * var(--cm)); padding-top: calc(0.5 * var(--cm));
+    padding-bottom: calc((var(--ledge-h) - var(--stand)) * var(--cm)); padding-left: calc(7 * var(--cm));
+  }
+
+  /* ---------------- a card: back panel (inside page) + a cover that swings open round the fold, in 3D */
+  .card { position: relative; flex: none; width: calc(var(--w) * var(--cm)); height: calc(var(--h) * var(--cm)); perspective: calc(110 * var(--cm)); border-radius: 2px; }
+  .c3d { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 50% 100%; transform: rotateX(8deg) rotateZ(var(--tip)); transition: transform 0.6s var(--ease-out); }
+  .card:hover .c3d, .card:focus-visible .c3d { transform: rotateX(3deg) rotateZ(0deg) translateY(calc(-0.4 * var(--cm))); }
+  .card.is-open { z-index: 3; }
+  .card.is-open .c3d { transform: rotateX(5deg) rotateZ(0deg); }
+  .shadow { position: absolute; inset: 2% 1% 0; transform: translateZ(-1px); box-shadow: 4px 10px 18px -6px rgb(60 36 30 / 0.45), 0 2px 4px rgb(60 36 30 / 0.18); border-radius: 2px; }
+  .pg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pg-ink {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(0.55 * var(--cm)); padding: 8%;
+    text-align: center; color: #4a3a4e; background: linear-gradient(90deg, rgb(60 36 30 / 0.16), transparent 18%);   /* the fold's shadow */
+  }
+  .pg-ink :global(.pg-pic), .pg-pic { width: calc(4.4 * var(--cm)); height: calc(4.4 * var(--cm)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #fff, 0 1px 6px rgb(60 36 30 / 0.3); }
+  .mono { display: grid; place-items: center; font-family: var(--serif); font-size: calc(2.4 * var(--cm)); color: var(--accent); background: rgb(var(--accent-rgb) / 0.08); }
+  .pg-from { margin-top: calc(0.4 * var(--cm)); font-size: max(8px, calc(0.78 * var(--cm))); letter-spacing: 0.18em; text-transform: uppercase; color: #8a7a86; }
+  .pg-who { font-family: var(--serif); font-style: italic; font-size: max(11px, calc(1.45 * var(--cm))); line-height: 1.05; }
+  .cov { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(0.3, 0.75, 0.2, 1); }
+  .cov .out, .cov .in { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .cov .out { display: block; box-shadow: inset 0 0 0 1px rgb(60 36 30 / 0.06); }
+  .cov .in { transform: rotateY(180deg); }
+  .cov .in img { width: 100%; height: 100%; display: block; }
+  .cov .in::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, rgb(60 36 30 / 0.28), rgb(60 36 30 / 0.06) 40%, rgb(255 240 220 / 0.05)); }
+  .card:hover:not(.is-open) .cov, .card:focus-visible:not(.is-open) .cov { transform: rotateY(-32deg); }
+  .card.is-open .cov { transform: rotateY(-138deg); }
+  .tag {
+    position: absolute; left: 50%; top: calc(100% + (var(--face) - var(--stand)) * var(--cm)); translate: -50% -50%; width: max-content; max-width: calc(var(--w) * var(--cm) + 3 * var(--cm));
+    font-size: max(9px, calc(0.82 * var(--cm))); letter-spacing: 0.16em; text-transform: uppercase; text-align: center; line-height: 1.15;
+    color: rgb(255 236 214 / 0.62); text-shadow: 0 1px 0 rgb(0 0 0 / 0.35); transition: color 0.4s; pointer-events: none;
+  }
+  .card.is-open .tag, .card:hover .tag { color: #ffe3b4; }
+
+  /* ---------------- the candle at the ledge's end (CSS px per rendered px = --cm / 28) */
+  .candle { --f: calc(var(--cm) / 28); position: relative; flex: none; width: calc(9 * var(--cm)); height: calc(26 * var(--cm)); margin-left: auto; margin-right: calc(4 * var(--cm)); padding: 0; cursor: pointer; }
+  .h-back, .h-front { position: absolute; bottom: calc(-0.5 * var(--cm)); left: calc(50% - var(--hcx) * var(--f)); width: calc(var(--hw) * var(--f)); height: auto; max-width: none; pointer-events: none; }
+  .h-back { filter: drop-shadow(0 6px 6px rgb(42 34 64 / 0.25)); }
+  .c-clip { position: absolute; left: -40px; right: -40px; top: -60px; bottom: calc(var(--hdy) * var(--f) - 0.5 * var(--cm)); overflow: hidden; pointer-events: none; }
+  .wax {
+    position: absolute; left: calc(50% - var(--tbx) * var(--f)); top: calc(26 * var(--cm) + 60px + 0.5 * var(--cm) - (var(--hdy) + var(--tby)) * var(--f));
+    width: calc(var(--tw) * var(--f)); height: calc(var(--th) * var(--f)); will-change: transform;
+  }
+  .wax img { display: block; width: 100%; height: 100%; max-width: none; }
+  .flame {
+    position: absolute; left: calc(var(--tipx) * var(--f) - 7px); top: calc(var(--tipy) * var(--f) - 25px); width: 14px; height: 26px; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+    background: radial-gradient(60% 70% at 50% 72%, #fff 0 18%, #ffd27a 40%, #f08a3c 72%, transparent 76%);
+    box-shadow: 0 0 26px 10px rgb(255 190 100 / 0.35);
+    transform-origin: 50% 100%; animation: flicker 2.6s ease-in-out infinite; transition: opacity 0.3s, scale 0.35s;
+  }
+  @keyframes flicker { 0%, 100% { transform: rotate(-2deg) scaleY(1); } 30% { transform: rotate(2.5deg) scaleY(1.06); } 60% { transform: rotate(-1deg) scaleY(0.95); } }
+  .candle.is-out .flame { opacity: 0; scale: 0.2; animation: none; }
+  .smoke { position: absolute; left: calc(var(--tipx) * var(--f) - 6px); top: calc(var(--tipy) * var(--f) - 30px); width: 12px; height: 40px; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(50% 50% at 50% 60%, rgb(140 130 150 / 0.5), transparent 70%); filter: blur(1px); }
+  .smoke:global(.puff) { animation: puff 1.8s ease-out forwards; }
+  @keyframes puff { 0% { opacity: 0.9; transform: scale(0.6); } 100% { opacity: 0; transform: translate(10px, -70px) scale(1.8, 2.6) rotate(12deg); } }
+  .candle:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+
+  /* ---------------- reading */
+  .stage { display: grid; width: 100%; min-height: clamp(220px, 24vw, 360px); }
+  .q { grid-area: 1 / 1; align-self: center; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out), visibility 0s 0.8s; }
+  .q.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity 0.8s var(--ease-out) 0.25s, transform 1s var(--ease-out) 0.25s, visibility 0s; }
+  blockquote { position: relative; margin: 0; font-family: var(--serif); font-size: clamp(1.55rem, 2.3vw, 2.45rem); line-height: 1.14; letter-spacing: -0.012em; max-width: 34ch; text-wrap: pretty; }
+  .q.long blockquote { font-size: clamp(1.2rem, 1.45vw, 1.6rem); line-height: 1.32; max-width: 52ch; }
+  .q.short blockquote { font-size: clamp(2.2rem, 4vw, 3.8rem); max-width: 18ch; }
+  .mark { position: absolute; left: -0.5em; top: -0.05em; color: var(--accent); }
+  figcaption { display: flex; align-items: center; gap: 14px; margin-top: 26px; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); text-align: left; }
+  figcaption :global(.fc-pic), .fc-pic { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--accent); }
+  .fc-pic.mono { font-size: 1.3rem; letter-spacing: 0; }
+  .fc-role { display: block; margin-top: 3px; font-size: 0.7rem; color: var(--text-faint); }
+  .ctrl { display: flex; align-items: center; gap: 12px; margin-top: 26px; }
+  .count { font-size: 0.8rem; letter-spacing: 0.1em; color: var(--text-faint); font-variant-numeric: tabular-nums; margin-right: 8px; }
+  .arrow { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); font-size: 1.1rem; transition: background-color 0.4s, color 0.4s, border-color 0.4s; }
+  .arrow:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  @media (max-width: 1100px) {
+    .q-top { grid-template-columns: 1fr; }
+    .mark { position: static; }
+  }
+  @media (max-width: 900px) {
+    /* the cards scroll sideways along the ledge */
+    .quotes { --cm: 8px; }
+    .shelf-clip { padding-inline: 0; }
+    .shelf { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-left: calc(var(--pad) + 8 * var(--cm)); padding-right: var(--pad); scroll-padding-inline: calc(var(--pad) + 8 * var(--cm)); }
+    .shelf::-webkit-scrollbar { display: none; }
+    .candle { margin-left: calc(2 * var(--cm)); margin-right: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flame { animation: none; }
+    .c3d, .cov { transition: none; }
+  }
+</style>

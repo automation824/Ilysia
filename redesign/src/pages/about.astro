@@ -1,0 +1,247 @@
+---
+import { Picture, Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Testimonials from '../components/Testimonials.astro';
+import BulbNumber from '../components/BulbNumber.astro';
+import singing from '../assets/photos/studio-singing.jpg';
+import cover from '../assets/photos/blessed-cover.jpg';
+import stageMenorah from '../assets/photos/stage-menorah.jpg';
+import { about } from '../lib/content';
+import { img, hasImg } from '../lib/assets';
+
+const [p1, p2, p3, p4, p5, p6] = about.paragraphs;
+const pick = (k: string) => (hasImg(k) ? img(k) : null);
+const chapters = [
+  { n: '01', title: 'The album', text: p1, photo: cover, alt: 'The Blessed album cover' },
+  { n: '02', title: 'The temple', text: p2, photo: stageMenorah, alt: 'Ilysia singing beside a lit menorah at Temple of the Arts' },
+  { n: '03', title: 'The recordings', text: p3, photo: pick('2021/11/image-scaled.jpg'), alt: 'Ilysia smiling at the microphone in the recording studio' },
+  { n: '04', title: 'The voice', text: p4, photo: pick('2021/11/IMG_0698-1024x768.jpg'), alt: 'Ilysia during a voice-over production session' },
+  { n: '05', title: 'The stage', text: p5, photo: pick('2021/11/IMG_0070-scaled.jpeg'), alt: 'Ilysia in a red gown on a blue-lit stage' },
+];
+const tota = about.images[0] && hasImg(about.images[0]) ? img(about.images[0]) : null;
+const portraitSrc = (await getImage({ src: singing, width: 1280, format: 'webp', quality: 80 })).src;
+const labels: Record<string, string> = {
+  '# of times Sang National Anthem': 'Times singing the National Anthem',
+  'Songs on new BLESSED Album': 'Songs on the album Blessed',
+};
+// 24 bulbs around the dressing-room mirror, clockwise from the top-left (they light up as you read)
+const bulbs: Array<{ x: number; y: number }> = [
+  ...Array.from({ length: 7 }, (_, i) => ({ x: 8 + (84 * i) / 6, y: 0 })),
+  ...Array.from({ length: 5 }, (_, i) => ({ x: 100, y: 16 + (68 * i) / 4 })),
+  ...Array.from({ length: 7 }, (_, i) => ({ x: 92 - (84 * i) / 6, y: 100 })),
+  ...Array.from({ length: 5 }, (_, i) => ({ x: 0, y: 84 - (68 * i) / 4 })),
+];
+const pad2 = (n: number) => String(n).padStart(2, '0');
+---
+<Base title="About Ilysia · Ilysia Pierce" description="Singer, cantor and recording artist Ilysia Pierce has led services at Temple of the Arts since 1999 and performed at the Walt Disney Concert Hall, the Ford Amphitheater and the Saban Theatre.">
+
+  <!-- ============================================================ the voice: her portrait drawn as living sound waves -->
+  <section class="voice night" data-voice data-src={portraitSrc} aria-labelledby="about-title">
+    <canvas class="voice-canvas" data-voice-canvas aria-hidden="true"></canvas>
+    <img class="voice-fallback" src={portraitSrc} alt="" aria-hidden="true" />
+    <div class="container voice-copy">
+      <span class="eyebrow" data-hero-in>About</span>
+      <h1 id="about-title" class="display voice-title" data-hero-split>Who is <em>Ilysia</em>?</h1>
+      <p class="lede voice-lede" data-hero-in>{about.intro}</p>
+      <div class="voice-cta" data-hero-in>
+        <button class="btn btn-gold" type="button" data-play="when-dreams-come-true" data-cursor="link">
+          <span class="play-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5.5v13l11-6.5z" fill="currentColor" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></span>
+          <span>Hear her voice</span>
+        </button>
+        <a class="btn btn-ghost" href="#story" data-cursor="link">Read her story ↓</a>
+      </div>
+    </div>
+    <p class="voice-tip" data-voice-tip>Move across the waves — her portrait is drawn in sound</p>
+  </section>
+
+  <!-- ============================================================ backstage: her story, read beside the dressing-room mirror -->
+  <section id="story" class="backstage" aria-labelledby="story-title" data-backstage>
+    <div class="container bs-head">
+      <span class="eyebrow" data-reveal>Backstage</span>
+      <h2 id="story-title" class="h2" data-split>Her story, <em>scene by scene</em></h2>
+    </div>
+    <div class="container bs-grid">
+      <div class="bs-stage" aria-hidden="true">
+        <div class="mirror">
+          {bulbs.map((b, i) => <i class="bulb is-lit" style={`left:${b.x}%; top:${b.y}%; --i:${i}`}></i>)}
+          <div class="glass">
+            {chapters.map((c, i) => c.photo && (
+              <figure class:list={['m-photo', { 'is-on': i === 0 }]} data-m-photo={i}>
+                <Picture src={c.photo} formats={['webp']} widths={[480, 820]} sizes="(max-width: 900px) 0px, 36vw" alt="" loading={i === 0 ? 'eager' : 'lazy'} />
+              </figure>
+            ))}
+            <span class="sheen"></span>
+          </div>
+          {chapters.map((c, i) => (
+            <span class:list={['m-note', { 'is-on': i === 0 }]} data-m-note={i}><small>Scene {c.n}</small>{c.title}</span>
+          ))}
+        </div>
+        <p class="bs-count"><b data-bs-n>01</b> of {pad2(chapters.length)}</p>
+      </div>
+
+      <div class="bs-text">
+        {chapters.map((c, i) => (
+          <article class:list={['bs-scene', { 'is-current': i === 0 }]} data-bs-scene={i} data-reveal>
+            {c.photo && (
+              <figure class="sc-photo">
+                <Picture src={c.photo} formats={['webp']} widths={[480, 820]} sizes="(max-width: 900px) 88vw, 0px" alt={c.alt} loading="lazy" />
+              </figure>
+            )}
+            <span class="sc-n" aria-hidden="true">Scene {c.n}</span>
+            <h3 class="sc-title">{c.title}</h3>
+            <p class="sc-text">{c.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ her career, in lights -->
+  <section class="numbers night" aria-labelledby="numbers-title">
+    <div class="container">
+      <span class="eyebrow" data-reveal>In lights</span>
+      <h2 id="numbers-title" class="h2" data-split>Her career, <em>in lights</em></h2>
+      <ul class="marquee">
+        {about.numbers.map((n, k) => (
+          <li class="mq">
+            <BulbNumber value={n.value} delay={k * 120} />
+            <span class="lbl">{labels[n.label] ?? n.label}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="anthem" data-reveal>{p6}</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ spiritual home: an arched window -->
+  <section class="home-temple section">
+    <div class="container temple">
+      <div class="t-copy">
+        <span class="eyebrow" data-reveal>Since 1999</span>
+        <h2 class="h2" data-split>My spiritual <em>home</em></h2>
+        <p class="t-lede" data-reveal>{about.home.replace(/…$/, '')}: Temple of the Arts in Beverly Hills, where Ilysia has led Shabbat and High Holy Day services since 1999.</p>
+      </div>
+      <a class="t-arch" href="https://www.bhtota.org/" target="_blank" rel="noopener" data-cursor="link" data-reveal>
+        <span class="t-glass" aria-hidden="true"></span>
+        <span class="t-glow" aria-hidden="true"></span>
+        <span class="t-plaque">
+          {tota && <Image src={tota} width={520} alt="Temple of the Arts, Beverly Hills" class="tota" />}
+          <span class="visit">Visit Temple of the Arts ↗</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <Testimonials />
+</Base>
+
+<style>
+  /* ------------------------------------------------ the voice */
+  .voice { position: relative; isolation: isolate; overflow: hidden; min-height: max(100svh, 640px);
+    background: radial-gradient(60% 80% at 70% 45%, #2b2a78 0%, #1a1d58 45%, #0f1137 100%); display: flex; align-items: center; }
+  .voice-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .voice-fallback { position: absolute; right: 4%; top: 12%; width: 52%; height: 80%; object-fit: cover; opacity: 0; z-index: -2; border-radius: 20px; }
+  :global(html:not(.js-motion)) .voice-fallback { opacity: 0.35; }
+  .voice-copy { position: relative; padding-top: 90px; }
+  .voice-copy > * { max-width: 34rem; }
+  .voice-title { font-size: clamp(3.4rem, 8vw, 8.8rem); margin-top: 22px; text-shadow: 0 6px 40px rgb(8 8 40 / 0.8); }
+  .voice-lede { margin-top: 26px; font-size: 1.15rem; color: var(--text); text-shadow: 0 2px 18px rgb(8 8 40 / 0.9); }
+  .voice-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+  .play-ico { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -12px; border-radius: 50%; background: var(--btn-fg); color: var(--btn-bg); }
+  .play-ico svg { width: 14px; height: 14px; }
+  .i-pause { display: none; }
+  :global(.is-playing) > .play-ico .i-play { display: none; }
+  :global(.is-playing) > .play-ico .i-pause { display: block; }
+  .voice-tip { position: absolute; right: var(--pad); bottom: 30px; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
+
+  /* ------------------------------------------------ backstage: the dressing-room mirror */
+  .backstage { padding-block: clamp(90px, 11vw, 160px) clamp(70px, 9vw, 130px); background: radial-gradient(60% 50% at 20% 10%, rgb(var(--accent-rgb) / 0.07), transparent 70%), var(--bg); }
+  .bs-head .h2 { margin-top: 18px; }
+  .bs-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 6vw, 110px); margin-top: clamp(40px, 5vw, 70px); align-items: start; }
+  .bs-stage { position: sticky; top: 110px; }
+  .mirror {
+    position: relative; aspect-ratio: 4 / 5; max-height: calc(100svh - 190px); margin-inline: auto; padding: 26px; border-radius: 26px;
+    background: linear-gradient(150deg, #4a2b48, #2c1b33 60%, #3a2240); box-shadow: inset 0 0 0 2px rgb(242 179 92 / 0.35), 0 50px 80px -40px rgb(42 20 40 / 0.6);
+  }
+  .bulb {
+    position: absolute; z-index: 2; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #fffaf0, #e9dfcf 45%, #b8ab98); box-shadow: inset 0 -2px 3px rgb(0 0 0 / 0.25);
+    transition: background 0.5s, box-shadow 0.5s; transition-delay: calc(var(--i) * 28ms);
+  }
+  .bulb.is-lit { background: radial-gradient(circle at 38% 32%, #fffef6, #ffe3a6 40%, #f2b35c); box-shadow: 0 0 12px 3px rgb(255 214 140 / 0.75), 0 0 30px 6px rgb(242 179 92 / 0.3); }
+  :global(html.js-motion) .bulb:not(:global(.is-lit)) { box-shadow: inset 0 -2px 3px rgb(0 0 0 / 0.25); }
+  .glass { position: relative; height: 100%; overflow: hidden; border-radius: 16px; background: #1d1830; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+  .m-photo { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 0.8s; }
+  .m-photo.is-on { opacity: 1; }
+  .m-photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(120deg, rgb(255 255 255 / 0.16) 0%, transparent 28% 62%, rgb(255 255 255 / 0.08) 78%, transparent 90%), radial-gradient(120% 90% at 50% 50%, transparent 60%, rgb(20 10 30 / 0.45)); }
+  .m-note {
+    position: absolute; z-index: 3; right: -14px; bottom: 40px; display: grid; gap: 2px; padding: 12px 18px 12px 16px; rotate: 4deg;
+    background: #fffaf0; color: #2a2240; font-family: var(--serif); font-size: 1.35rem; line-height: 1.05; box-shadow: 0 12px 22px -10px rgb(0 0 0 / 0.5);
+    opacity: 0; translate: 0 8px; transition: opacity 0.5s, translate 0.6s var(--ease-out);
+  }
+  .m-note small { font-family: var(--sans); font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase; color: #b9466f; }
+  .m-note.is-on { opacity: 1; translate: 0 0; }
+  .m-note::before { content: ''; position: absolute; left: 50%; top: -9px; width: 56px; height: 18px; translate: -50% 0; rotate: -6deg; background: rgb(250 236 200 / 0.8); }
+  .bs-count { margin-top: 22px; text-align: center; font-size: 0.74rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
+  .bs-count b { color: var(--accent); font-weight: 600; }
+
+  .bs-text { display: grid; gap: clamp(70px, 12vh, 140px); padding-block: clamp(20px, 6vh, 80px) clamp(40px, 20vh, 220px); }
+  .bs-scene { transition: opacity 0.5s; }
+  :global(html.js-motion) .bs-scene:not(:global(.is-current)) { opacity: 0.45; }
+  .sc-n { font-size: 0.72rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+  .sc-title { margin-top: 10px; font-family: var(--serif); font-weight: 400; font-size: clamp(2.2rem, 3.6vw, 3.4rem); line-height: 1; letter-spacing: -0.02em; }
+  .sc-text { margin-top: 20px; font-size: clamp(1.05rem, 1.2vw, 1.2rem); line-height: 1.75; color: var(--text-dim); max-width: 38rem; }
+  .sc-photo { display: none; }
+
+  /* ------------------------------------------------ in lights: marquee numbers made of bulbs */
+  .numbers { position: relative; padding-block: clamp(110px, 13vw, 190px); background: radial-gradient(60% 90% at 50% 0%, #2b2a78, #161a52 60%, #10123c); }
+  .numbers .h2 { margin-top: 18px; }
+  .marquee { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; margin-top: clamp(48px, 6vw, 80px); }
+  .mq { display: grid; justify-items: start; gap: 18px; padding-top: 26px; border-top: 1px solid rgb(var(--accent-rgb) / 0.35); }
+  .mq { --bulb: clamp(6px, 0.75vw, 10px); }
+  .lbl { color: var(--text-dim); max-width: 14rem; }
+  .anthem { margin: clamp(70px, 9vw, 120px) auto 0; max-width: 24ch; text-align: center; font-family: var(--serif); font-size: clamp(1.9rem, 3.8vw, 3.4rem); line-height: 1.12; color: var(--text); }
+
+  /* ------------------------------------------------ spiritual home: an arched, stained-glass window */
+  .temple { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); align-items: center; }
+  .temple .h2 { margin-top: 20px; }
+  .t-lede { margin-top: 24px; max-width: 30rem; color: var(--text-dim); font-size: 1.1rem; }
+  .t-arch {
+    position: relative; isolation: isolate; display: grid; place-items: end center; aspect-ratio: 4 / 5; max-width: 440px; justify-self: center; width: 100%;
+    padding: 0 30px 34px; border-radius: 999px 999px 22px 22px; overflow: hidden; background: #2a2240;
+    box-shadow: inset 0 0 0 10px #3a2c4a, inset 0 0 0 12px rgb(242 179 92 / 0.45), 0 40px 70px -40px rgb(42 34 64 / 0.6);
+  }
+  /* a leaded window: diamond panes and a centre bar, warm light coming through */
+  .t-glass {
+    position: absolute; inset: 12px; z-index: -2; border-radius: 999px 999px 12px 12px;
+    background:
+      linear-gradient(90deg, transparent calc(50% - 3px), #2a2240 calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
+      repeating-linear-gradient(45deg, rgb(28 20 40 / 0.85) 0 2px, transparent 2px 38px),
+      repeating-linear-gradient(-45deg, rgb(28 20 40 / 0.85) 0 2px, transparent 2px 38px),
+      radial-gradient(75% 55% at 50% 32%, #fff0c8 0%, #f2b35c 24%, #d9708f 50%, #7a68b8 74%, #2f3a7a 100%);
+  }
+  .t-glow { position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 55% at 50% 38%, rgb(255 236 200 / 0.55), transparent 70%); opacity: 0.35; transition: opacity 0.6s; }
+  .t-arch:hover .t-glow, .t-arch:focus-visible .t-glow { opacity: 0.85; }
+  .t-plaque { display: grid; justify-items: center; gap: 12px; width: 100%; padding: 20px 22px 16px; border-radius: 14px; background: #fff; color: var(--text); box-shadow: 0 20px 40px -24px rgb(0 0 0 / 0.6); transition: translate 0.6s var(--ease-out); }
+  .t-arch:hover .t-plaque { translate: 0 -4px; }
+  .t-plaque :global(.tota) { width: 100%; max-width: 300px; height: auto; }
+  .visit { font-size: 0.86rem; font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .voice { align-items: flex-end; }
+    .voice-copy { padding-bottom: 70px; }
+    .voice-tip { display: none; }
+    /* lines fade out under the text on tall screens */
+    .voice::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(180deg, transparent 28%, rgb(16 18 58 / 0.86) 58%, #10123a 100%); }
+    .bs-grid { grid-template-columns: 1fr; }
+    .bs-stage { display: none; }
+    .sc-photo { display: block; margin: 0 0 22px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 8px #3a2240, 0 0 0 9px rgb(242 179 92 / 0.4), 0 30px 50px -30px rgb(42 20 40 / 0.6); }
+    .sc-photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
+    :global(html.js-motion) .bs-scene:not(:global(.is-current)) { opacity: 1; }
+    .bs-text { padding-bottom: 0; }
+    .marquee { grid-template-columns: 1fr 1fr; }
+    .temple { grid-template-columns: 1fr; }
+  }
+</style>

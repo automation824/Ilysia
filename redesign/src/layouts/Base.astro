@@ -1,0 +1,89 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import { getImage } from 'astro:assets';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Player from '../components/Player.astro';
+import Signature from '../components/Signature.astro';
+import cover from '../assets/photos/blessed-cover.jpg';
+import { site, streaming } from '../data/site';
+
+interface Props { title?: string; description?: string; footerCta?: boolean }
+const { title = site.title, description = site.description, footerCta = true } = Astro.props;
+const og = await getImage({ src: cover, width: 720, format: 'jpg' });
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Person', '@id': `${Astro.site}#ilysia`, name: 'Ilysia Pierce', jobTitle: ['Singer', 'Cantor', 'Recording Artist'], url: String(Astro.site), sameAs: streaming.map((s) => s.url) },
+    { '@type': 'MusicAlbum', name: 'Blessed', byArtist: { '@id': `${Astro.site}#ilysia` }, image: new URL(og.src, Astro.site).href },
+  ],
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#fbf7f2" />
+    <link rel="icon" href="/favicon.jpg" type="image/jpeg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(og.src, Astro.site)} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      // motion classes before first paint (no flash of un-animated content)
+      // no WebGL almost always means no graphics card (software compositing): keep the page light
+      try { var c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) document.documentElement.classList.add('low-gfx'); } catch (e) {}
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('js-motion');
+        try { if (!sessionStorage.getItem('ilysia-intro')) document.documentElement.classList.add('intro'); } catch (e) {}
+      }
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- the intro (first page of a visit): she signs in, then the signature flies to the logo — scripts/motion.ts -->
+    <div class="loader night" data-loader>
+      <div class="loader-bg" data-loader-bg aria-hidden="true">
+        <span class="loader-stars"></span>
+        <div class="loader-glow"></div>
+        <div class="loader-foot">
+          <span class="loader-n" data-loader-n>000</span>
+          <span class="loader-bar"><i data-loader-bar></i></span>
+          <span class="loader-roles">Musician · Performer · Recording Artist · Cantor</span>
+        </div>
+      </div>
+      <div class="loader-sig" data-loader-sig aria-hidden="true">
+        <Signature variant="draw" />
+        <canvas class="loader-embers" data-loader-embers></canvas>
+        <span class="loader-pen" data-loader-pen></span>
+      </div>
+      <button class="loader-skip" type="button" data-loader-skip>Skip intro</button>
+    </div>
+
+    <Header />
+    <main id="main"><slot /></main>
+    <Footer cta={footerCta} />
+    <Player />
+
+    <div class="cursor" data-cursor-root aria-hidden="true">
+      <div class="cursor-ring"><span class="cursor-label"></span></div>
+      <div class="cursor-dot"></div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <script>
+      import '../scripts/main';
+    </script>
+  </body>
+</html>

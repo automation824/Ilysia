@@ -1,0 +1,283 @@
+---
+/**
+ * Get the CD — "Own Blessed".
+ * The real CD in its case, photographed from a 3D model (public/cd: a full turn, the case opening, a ribbon being tied;
+ * data/cd.json): drag it round, open it onto the disc (a rainbow follows the pointer), turn it over to the track list
+ * (scripts/buy.ts plays the frames on a canvas). The reservation card posts straight to her existing CD
+ * JotForm (same field names, works without JS too); when it goes, the case closes and is tied with a ribbon and a
+ * "Reserved for …" tag. Only what the original page says is promised: reserve, then pay by Venmo or Zelle.
+ */
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { site, songs, streaming, tracks } from '../data/site';
+import CD from '../data/cd.json';
+
+const FORM_ID = '220837004619150';
+const BUILD = '1798038764368';   // the form's build date, as JotForm's own page sends it
+const hosted = tracks.map((t) => ({ ...t, n: songs.findIndex((s) => s.track === t.id) + 1, credit: songs.find((s) => s.track === t.id)?.credit ?? '' }));
+---
+<Base title="Get the CD · Blessed · Ilysia Pierce" description="Reserve your CD copy of BLESSED, the debut album by Ilysia Pierce. Payment via Venmo or Zelle at your convenience." footerCta={false}>
+  <section class="shop" data-shop>
+    <div class="container shop-grid">
+      <!-- ============================================================ the case -->
+      <div class="case-col">
+        <div class="case-stage" data-case-stage style={`--cdw:${CD.w};--cdh:${CD.h}`}>
+          <div class="case-glow" aria-hidden="true"></div>
+          <div class="cd-view" data-cd-view>
+            <img class="cd-still" src="/cd/t00.webp" alt="The CD of Blessed by Ilysia Pierce in its case" width={CD.w} height={CD.h} fetchpriority="high" decoding="async" />
+            <canvas class="cd-canvas" data-cd-canvas aria-hidden="true"></canvas>
+            <span class="cd-shine" data-cd-shine aria-hidden="true"></span>
+            <span class="tag" data-tag aria-hidden="true"><span class="tag-k">Reserved for</span><span class="tag-name" data-tag-name></span></span>
+          </div>
+        </div>
+        <div class="case-ctrl">
+          <button class="pill" type="button" data-case-open aria-pressed="false" data-cursor="link">Open the case</button>
+          <button class="pill" type="button" data-case-turn aria-pressed="false" data-cursor="link">Turn it over</button>
+        </div>
+        <p class="cd-hint" data-cd-hint>Drag it to turn it round</p>
+      </div>
+
+      <!-- ============================================================ the reservation card -->
+      <div class="shop-head">
+        <span class="eyebrow" data-hero-in>Get the CD</span>
+        <h1 class="display shop-title" data-hero-split>Own <em>Blessed</em></h1>
+        <p class="lede" data-hero-in>Reserve your CD copy right here. Fill out the card and consider a copy of <em>Blessed</em> yours, with payment via Venmo or Zelle at your convenience.</p>
+        <ol class="steps" data-hero-in>
+          <li><b>1</b><span>Reserve your copy</span></li>
+          <li><b>2</b><span>Pay by Venmo or Zelle</span></li>
+          <li><b>3</b><span>It’s yours</span></li>
+        </ol>
+      </div>
+
+      <div class="shop-form">
+
+        <form class="slip" data-slip action={`https://submit.jotform.com/submit/${FORM_ID}`} method="post" accept-charset="utf-8" name={`form_${FORM_ID}`} autocomplete="on" data-email={site.email.toLowerCase()} data-hero-in>
+          <div class="slip-body">
+            <div class="slip-head">
+              <span class="slip-k">Reservation card</span>
+              <h2 class="slip-title">Reserve your <em>copy</em></h2>
+            </div>
+            <div class="slip-grid">
+              <label class="fld"><input type="text" name="q3_name[first]" autocomplete="given-name" placeholder=" " required data-f="first" /><span>First name</span></label>
+              <label class="fld"><input type="text" name="q3_name[last]" autocomplete="family-name" placeholder=" " required data-f="last" /><span>Last name</span></label>
+              <label class="fld wide"><input type="email" name="q4_email" autocomplete="email" inputmode="email" placeholder=" " required data-f="email" /><span>Email</span></label>
+              <label class="fld wide"><input type="tel" name="q5_phoneNumber[full]" autocomplete="tel" inputmode="tel" placeholder=" " required data-f="phone" /><span>Phone number</span></label>
+              <label class="fld wide"><textarea name="q6_notescomments" rows="3" placeholder=" " data-f="notes"></textarea><span>Notes: how many copies, or anything else</span></label>
+            </div>
+            <div class="slip-foot">
+              <p class="slip-note" data-status aria-live="polite">Sent through JotForm, as before. <a class="link-underline" href="/privacy-policy/">Privacy</a></p>
+              <button class="btn btn-gold" type="submit" data-cursor="link">Reserve my copy</button>
+            </div>
+          </div>
+          <div class="slip-stub" aria-hidden="true"><span>Blessed · the album</span></div>
+
+          <!-- JotForm's own hidden fields (filled in on submit, as its form page does) -->
+          <input type="hidden" name="formID" value={FORM_ID} />
+          <input type="hidden" name="simple_spc" value={FORM_ID} />
+          <input type="hidden" name="jsExecutionTracker" value={`build-date-${BUILD}`} />
+          <input type="hidden" name="submitSource" value="unknown" />
+          <input type="hidden" name="submitDate" value="undefined" />
+          <input type="hidden" name="buildDate" value={BUILD} />
+          <input type="hidden" name="uploadServerUrl" value="https://upload.jotform.com/upload" />
+          <input type="hidden" name="eventObserver" value="1" />
+          <input class="hp" type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        </form>
+
+        <div class="done" data-done hidden tabindex="-1">
+          <span class="eyebrow">Reserved</span>
+          <h2 class="h3 done-title">Your copy is <em>reserved</em></h2>
+          <p class="done-body">Thank you<span data-done-name></span>. A copy of <em>Blessed</em> is set aside for you; payment is by Venmo or Zelle, at your convenience. Any reply will go to <strong data-done-email></strong>.</p>
+          <div class="done-cta">
+            <button class="btn btn-ghost" type="button" data-again data-cursor="link">Reserve another</button>
+            <button class="btn btn-gold" type="button" data-play="something-about-those-candles" data-cursor="link">Listen while you wait</button>
+          </div>
+        </div>
+
+        <p class="alt">Prefer the plain form? <a class="link-underline" href={`https://form.jotform.com/${FORM_ID}`} target="_blank" rel="noopener" data-cursor="link">Open it ↗</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ listen first -->
+  <section class="listen-first section" aria-labelledby="lf-title">
+    <div class="container">
+      <div class="lf-head">
+        <div>
+          <span class="eyebrow" data-reveal>Before you reserve</span>
+          <h2 id="lf-title" class="h2" data-split>Have a <em>listen</em></h2>
+        </div>
+        <a class="btn btn-ghost" href="/album/" data-reveal data-cursor="link">All ten songs on the turntable</a>
+      </div>
+      <ul class="lf-tracks">
+        {hosted.map((t) => (
+          <li class="lf-track" data-reveal>
+            <button class="lf-play" type="button" data-play={t.id} aria-label={`Play ${t.title}`} data-cursor="link">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+            </button>
+            <div class="lf-meta">
+              <span class="lf-n">Track {String(t.n).padStart(2, '0')}</span>
+              <span class="lf-t">{t.title}</span>
+              <span class="lf-c">{t.credit}</span>
+            </div>
+            <div class="lf-wave" data-wave={t.id} aria-hidden="true">{t.peaks.filter((_, i) => i % 2 === 0).map((p) => <i style={`--h:${p}`}></i>)}</div>
+          </li>
+        ))}
+      </ul>
+      <div class="lf-stream" data-reveal>
+        <span class="lf-k">Prefer streaming?</span>
+        <ul>
+          {streaming.map((s) => (
+            <li><a href={s.url} target="_blank" rel="noopener" aria-label={s.name} title={s.name} data-cursor="link"><Icon name={s.icon} />{!s.icon && <span class="amz">Amazon</span>}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ============================================================ the shop counter */
+  .shop {
+    position: relative; overflow: clip; padding: 140px 0 clamp(80px, 9vw, 140px);
+    background:
+      radial-gradient(36% 46% at 27% 42%, rgb(255 236 214 / 0.95), transparent 70%),
+      radial-gradient(50% 60% at 90% 10%, rgb(var(--accent-2-rgb) / 0.12), transparent 70%),
+      linear-gradient(180deg, #f8efe6, #f4e8ec);
+  }
+  .shop-grid {
+    display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); grid-template-areas: 'case head' 'case form';
+    grid-template-rows: auto 1fr; gap: 0 clamp(30px, 5vw, 96px); align-items: start;
+  }
+  .shop-head { grid-area: head; padding-top: 20px; }
+  .shop-form { grid-area: form; }
+  .case-col { grid-area: case; position: sticky; top: 110px; }
+
+  /* the case: frames of a 3D model on a canvas (the still image is the first paint, and the picture without JS) */
+  .case-stage { position: relative; width: min(100%, 720px); margin: 0 auto; aspect-ratio: var(--cdw) / var(--cdh); }
+  .case-glow { position: absolute; left: 60%; top: 48%; width: 92%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / 0.9), rgb(255 238 220 / 0.4) 50%, transparent); pointer-events: none; }
+  .cd-view { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .cd-view.is-drag { cursor: grabbing; }
+  .cd-still, .cd-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cd-canvas { visibility: hidden; }
+  .cd-view.is-live .cd-canvas { visibility: visible; }
+  .cd-view.is-live .cd-still { visibility: hidden; }
+  /* a CD's rainbow over the open disc's mirror bands; the square is mapped onto the disc (matrix3d), its angle follows the pointer */
+  .cd-shine { position: absolute; left: 0; top: 0; width: 256px; height: 256px; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 0.7s ease; }
+  .cd-shine::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from var(--ang, 30deg), rgb(255 90 150 / 0) 0deg, rgb(255 110 160 / 0.55) 20deg, rgb(255 214 110 / 0.6) 38deg, rgb(130 240 190 / 0.55) 56deg, rgb(110 170 255 / 0.6) 74deg, rgb(200 140 255 / 0.5) 92deg, rgb(255 90 150 / 0) 112deg,
+                rgb(255 90 150 / 0) 180deg, rgb(255 110 160 / 0.5) 200deg, rgb(255 214 110 / 0.55) 218deg, rgb(130 240 190 / 0.5) 236deg, rgb(110 170 255 / 0.55) 254deg, rgb(200 140 255 / 0.45) 272deg, rgb(255 90 150 / 0) 292deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 25.5%, #000 27% 46%, transparent 47.5% 93%, #000 94% 99%, transparent 100%);
+    mask: radial-gradient(circle closest-side, transparent 25.5%, #000 27% 46%, transparent 47.5% 93%, #000 94% 99%, transparent 100%);
+  }
+  .cd-shine.is-on { opacity: 0.9; }
+  :global(html:not(.low-gfx)) .cd-shine { mix-blend-mode: screen; }
+  :global(html.low-gfx) .cd-shine.is-on { opacity: 0.5; }
+  .cd-hint { margin-top: 12px; text-align: center; font-size: 0.78rem; letter-spacing: 0.04em; color: var(--text-faint); transition: opacity 0.4s; }
+  .cd-hint.is-off { opacity: 0; }
+
+  /* the tag on the ribbon (the ribbon and bow are in the frames) */
+  .tag {
+    position: absolute; display: grid; gap: 2px; padding: 9px 14px 9px 22px; min-width: 140px;
+    background: #fffaf2; color: #2a2240; border-radius: 4px 10px 10px 4px; transform-origin: 6px 50%;
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+    box-shadow: 0 8px 18px rgb(0 0 0 / 0.25);
+    translate: 0 -50%; rotate: 14deg; scale: 0; transition: scale 0.25s ease-in;
+    pointer-events: none;
+  }
+  .tag.is-on { scale: 1; transition: scale 0.9s cubic-bezier(0.34, 1.7, 0.5, 1) 0.15s; }
+  .tag::before { content: ''; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #c84a78; }
+  .tag-k { font: 600 0.62rem / 1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: #b9466f; }
+  .tag-name { font-family: var(--serif); font-style: italic; font-size: 1.3rem; line-height: 1.05; }
+
+  .case-ctrl { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
+  .pill { height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / 0.6); font-size: 0.86rem; color: var(--text); cursor: pointer; transition: background-color 0.3s, border-color 0.3s; }
+  .pill:hover, .pill[aria-pressed='true'] { border-color: rgb(var(--accent-rgb) / 0.5); background: #fff; }
+
+  /* ------------------------------------------------ copy + card */
+  .shop-title { margin-top: 24px; font-size: clamp(3.6rem, 8vw, 8.6rem); }
+  .shop-head .lede { margin-top: 28px; }
+  .steps { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 30px; }
+  .steps li { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; color: var(--text-dim); }
+  .steps b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 400 1rem/1 var(--serif); color: var(--accent); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45); }
+
+  .slip { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 54px; margin-top: clamp(34px, 4vw, 50px); filter: drop-shadow(0 30px 40px rgb(42 34 64 / 0.16)); }
+  .slip[hidden] { display: none; }   /* its display: grid would otherwise beat [hidden] */
+  .slip-body { padding: clamp(24px, 3vw, 40px); background: #fffdf9; border-radius: 16px 0 0 16px; }
+  .slip-stub {
+    position: relative; display: grid; place-items: center; background: #f6e7dc; border-radius: 0 16px 16px 0;
+    mask: radial-gradient(circle at 0 12px, #0000 6px, #000 6.5px) 0 0 / 100% 24px repeat-y;
+    -webkit-mask: radial-gradient(circle at 0 12px, #0000 6px, #000 6.5px) 0 0 / 100% 24px repeat-y;
+  }
+  .slip-stub span { writing-mode: vertical-rl; font: 600 0.66rem/1 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); }
+  .slip-k { font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
+  .slip-title { margin-top: 8px; font-family: var(--serif); font-weight: 400; font-size: clamp(1.8rem, 2.6vw, 2.5rem); line-height: 1.05; }
+  .slip-title :global(em) { color: var(--accent); }
+  .slip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 24px; }
+  .fld { position: relative; display: block; }
+  .fld.wide { grid-column: 1 / -1; }
+  .fld input, .fld textarea {
+    display: block; width: 100%; padding: 24px 16px 9px; border: 1px solid rgb(42 34 64 / 0.16); border-radius: 12px; background: #fff;
+    font: 400 1rem/1.4 var(--sans); color: var(--text); transition: border-color 0.25s, box-shadow 0.25s; resize: vertical;
+  }
+  .fld textarea { min-height: 96px; }
+  .fld span { position: absolute; left: 17px; top: 17px; font-size: 0.98rem; color: var(--text-faint); pointer-events: none; transform-origin: 0 0; transition: transform 0.25s var(--ease-out), color 0.25s; }
+  .fld :is(input, textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.12); }
+  .fld :is(input, textarea):is(:focus, :not(:placeholder-shown)) + span { transform: translateY(-10px) scale(0.74); color: var(--accent); }
+  .fld.is-missing :is(input, textarea) { border-color: var(--accent); background: rgb(var(--accent-rgb) / 0.04); }
+  .slip-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap-reverse; gap: 16px; margin-top: 22px; }
+  .slip-note { font-size: 0.82rem; color: var(--text-faint); max-width: 32ch; }
+  .slip-note.is-error { color: var(--accent-hi); font-size: 0.92rem; max-width: 40ch; }
+  .slip-note.is-error :global(a) { color: inherit; }
+  .slip.is-busy button[type='submit'] { opacity: 0.6; pointer-events: none; }
+  .hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  .done { margin-top: clamp(34px, 4vw, 50px); padding: clamp(28px, 3.4vw, 46px); border-radius: 16px; background: #fffdf9; box-shadow: 0 30px 60px -30px rgb(42 34 64 / 0.3); outline: none; }
+  .done-title { margin-top: 14px; font-size: clamp(2rem, 3vw, 3rem); }
+  .done-body { margin-top: 16px; color: var(--text-dim); max-width: 40ch; }
+  .done-body strong { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+  .done-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .alt { margin-top: 18px; font-size: 0.84rem; color: var(--text-faint); }
+
+  /* ============================================================ listen first */
+  .listen-first { border-top: 1px solid var(--line); }
+  .lf-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; }
+  .lf-head .h2 { margin-top: 18px; }
+  .lf-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 28px); margin-top: clamp(34px, 4vw, 56px); }
+  .lf-track { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 18px 20px; padding: 26px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -40px rgb(42 34 64 / 0.3); }
+  .lf-play { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--btn-bg); color: var(--btn-fg); transition: background-color 0.3s; }
+  .lf-play:hover, .lf-play:global(.is-playing) { background: var(--accent); }
+  .lf-play svg { width: 18px; height: 18px; fill: currentColor; }
+  .lf-play .i-pause, .lf-play:global(.is-playing) .i-play { display: none; }
+  .lf-play:global(.is-playing) .i-pause { display: block; }
+  .lf-meta { display: grid; gap: 3px; align-content: center; }
+  .lf-n { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .lf-t { font-family: var(--serif); font-size: clamp(1.3rem, 1.8vw, 1.7rem); line-height: 1.1; }
+  .lf-c { font-size: 0.8rem; color: var(--text-faint); }
+  .lf-wave { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; height: 44px; }
+  .lf-wave i { flex: 1; height: calc(8% + var(--h) * 92%); border-radius: 2px; background: rgb(var(--accent-rgb) / 0.25); }
+  .lf-wave i:global(.on) { background: var(--accent); }
+  .lf-stream { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 40px; }
+  .lf-k { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
+  .lf-stream ul { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lf-stream a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-dim); transition: color 0.3s, background-color 0.3s, border-color 0.3s; }
+  .lf-stream a:hover { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .lf-stream :global(.icon) { width: 18px; height: 18px; }
+  .amz { font-size: 0.78rem; font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .shop { padding-top: 110px; }
+    .shop-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'case' 'form'; grid-template-rows: auto; }
+    .case-col { position: relative; top: 0; margin-top: 20px; }
+    .lf-tracks { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .slip { grid-template-columns: minmax(0, 1fr); }
+    .slip-body { border-radius: 16px; }
+    .slip-stub { display: none; }
+    .slip-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tag, .tag.is-on, .cd-shine { transition: none; }
+  }
+</style>

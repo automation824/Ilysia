@@ -1,0 +1,45 @@
+---
+import { streaming } from '../data/site';
+const group = [...streaming, ...streaming];
+---
+<section class="streams" aria-labelledby="streams-title">
+  <h2 id="streams-title" class="visually-hidden">Listen to BLESSED on</h2>
+  <div class="marquee" data-marquee>
+    {[0, 1].map((copy) => (
+      <ul class="track" aria-hidden={copy === 1 ? 'true' : undefined}>
+        {group.map((s, i) => (
+          <li>
+            <a href={s.url} target="_blank" rel="noopener" tabindex={copy === 1 ? -1 : undefined} class={i % 2 ? 'outline' : ''} data-cursor="link">
+              {s.name}
+            </a>
+            <span class="star" aria-hidden="true">✦</span>
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+</section>
+
+<style>
+  .streams {
+    position: relative; padding: clamp(28px, 4vw, 52px) 0;
+    border-block: 1px solid var(--line);
+    background: linear-gradient(90deg, var(--bg), var(--bg-2) 50%, var(--bg));
+  }
+  .marquee {
+    display: flex; width: max-content;
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .streams { overflow: hidden; }
+  .track { display: flex; align-items: center; flex: none; }
+  li { display: flex; align-items: center; }
+  a {
+    font-family: var(--serif); font-style: italic; white-space: nowrap;
+    font-size: clamp(2.6rem, 6.4vw, 6.6rem); line-height: 1.15; letter-spacing: -0.02em;
+    padding-inline: 0.06em;
+    transition: color 0.45s, -webkit-text-stroke-color 0.45s;
+  }
+  a.outline { color: transparent; -webkit-text-stroke: 1px rgb(var(--text-rgb) / 0.55); }
+  a:hover { color: var(--accent); -webkit-text-stroke-color: transparent; }
+  .star { margin-inline: clamp(22px, 3vw, 48px); color: var(--accent); font-size: clamp(1rem, 1.6vw, 1.6rem); }
+</style>

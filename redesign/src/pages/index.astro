@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import Scene from '../components/Scene.astro';
+import InsideHouse from '../components/InsideHouse.astro';
+import VillageDoors from '../components/VillageDoors.astro';
+import HomeAlbum from '../components/HomeAlbum.astro';
+import FeaturedSong from '../components/FeaturedSong.astro';
+import PromoVideo from '../components/PromoVideo.astro';
+import Testimonials from '../components/Testimonials.astro';
+import NewsCard from '../components/NewsCard.astro';
+import { posts } from '../lib/content';
+const latest = posts.slice(0, 3);
+---
+<Base>
+  <Scene />
+  <InsideHouse />
+  <VillageDoors />
+  <HomeAlbum />
+  <FeaturedSong />
+  <PromoVideo />
+  <Testimonials />
+
+  <section class="section latest" aria-labelledby="latest-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" data-reveal>From the journal</span>
+          <h2 id="latest-title" class="h2" data-split>Latest <em>news</em></h2>
+        </div>
+        <a class="btn btn-ghost" href="/news/" data-cursor="link">All news</a>
+      </div>
+      <div class="grid" data-line>
+        {latest.map((p, i) => <div class:list={['cell', { lead: i === 0 }]}><NewsCard post={p} size={i === 0 ? 'lg' : 'md'} /></div>)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* the drying line: three prints in a row, pegged to one line (scripts/promo.ts draws a line per row) */
+  .latest { overflow-x: clip; }
+  .grid {
+    --pin-px: clamp(52px, 4.6vw, 70px);
+    position: relative; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start;
+    gap: clamp(48px, 5vw, 72px) clamp(24px, 3vw, 52px); margin-top: clamp(8px, 2vw, 24px);
+  }
+  .grid :global(.line) {
+    position: absolute; left: 50%; width: 100vw; margin-left: -50vw; height: 7px; margin-top: -3.5px; pointer-events: none;
+    background: url('/home/twine.webp') 0 50% / 20px 7px repeat-x; filter: drop-shadow(0 5px 3px rgb(60 36 30 / 0.16));
+  }
+  .grid > .cell { position: relative; z-index: 1; }
+  /* the lead story stacks (print over text) in its column */
+  .grid .lead :global(.news-card.lg .link) { grid-template-columns: 1fr; gap: 26px; }
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid .lead { grid-column: 1 / -1; }
+    .grid .lead :global(.news-card.lg .link) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 48px); }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .grid .lead :global(.news-card.lg .link) { grid-template-columns: 1fr; }
+  }
+</style>

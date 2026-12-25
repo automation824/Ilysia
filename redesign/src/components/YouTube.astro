@@ -1,0 +1,8 @@
+---
+/** Lightweight YouTube facade; the real (privacy-enhanced) player loads only after a click. */
+interface Props { id: string; title: string; label?: string }
+const { id, title, label } = Astro.props;
+---
+<div class="yt" data-youtube={id} data-title={title} data-label={label} data-cursor-label="Play">
+  <noscript><a href={`https://www.youtube.com/watch?v=${id}`}>Watch “{title}” on YouTube</a></noscript>
+</div>

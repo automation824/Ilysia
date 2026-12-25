@@ -1,0 +1,494 @@
+---
+/**
+ * A news story as a page of her scrapbook, "Her story". The book opens on arrival (from anywhere else) or
+ * turns a page (from another story: forwards to a newer one, back to an older one) — scripts/storybook.ts.
+ * Left page: the photograph, held by photo corners, with a caption. Right page: number, date stamp, title,
+ * what is inside. Below the book the story itself is a loose sheet: the text, the video as a taped-in still,
+ * credits as a programme card that slips out of a pocket. Then "turn the page" and the book's contents.
+ * Pages are numbered in time order: the oldest story is page 1.
+ */
+import { Picture, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Signature from '../../components/Signature.astro';
+import { posts, parts as dateParts, type Post } from '../../lib/content';
+import { img, hasImg, renderProse } from '../../lib/assets';
+import { readStory, splitTitle, type Part } from '../../lib/story';
+
+export function getStaticPaths() {
+  return posts.map((p, i) => ({ params: { slug: p.slug }, props: { i } }));
+}
+const { i } = Astro.props as { i: number };
+const post = posts[i];
+const total = posts.length;
+const no = total - i;                        // page number: oldest story = 1
+const older = posts[i + 1] ?? null;
+const newer = posts[i - 1] ?? null;
+const chrono = [...posts].reverse();
+const pad = (n: number) => String(n).padStart(2, '0');
+const curly = (s: string) => s.replace(/"([^"]+)"/g, '“$1”').replace(/'/g, '’');
+const d = dateParts(post.date)!;
+const head = splitTitle(post.title);
+const kicker = head.kicker ? curly(head.kicker) : null;
+const main = curly(head.main);
+const image = hasImg(post.image) ? img(post.image) : null;
+
+// the story's parts (text, videos, credits); the first text before anything else is the lead
+const story = readStory(post.html);
+let listenTagged = false;
+const rendered = await Promise.all(story.map(async (p): Promise<Part> => {
+  if (p.kind !== 'html') return p;
+  let html = await renderProse(p.html);
+  if (!listenTagged && html.includes('class="listen-chips"')) { html = html.replace('class="listen-chips"', 'class="listen-chips" id="listen"'); listenTagged = true; }
+  return { ...p, html };
+}));
+const firstHtml = rendered.findIndex((p) => p.kind === 'html');
+const firstVideo = rendered.findIndex((p) => p.kind === 'video');
+const firstCredits = rendered.findIndex((p) => p.kind === 'credits');
+const leadAt = firstHtml === 0 ? 0 : -1;
+const names = rendered.reduce((s, p) => s + (p.kind === 'credits' ? p.groups.reduce((a, g) => a + g.rows.length, 0) : 0), 0);
+const inside = [
+  firstVideo >= 0 && { href: '#watch', label: 'Watch the performance' },
+  firstCredits >= 0 && { href: '#credits', label: `The programme · ${names} names` },
+  listenTagged && { href: '#listen', label: 'Where to listen' },
+  { href: '#story', label: 'Read the page' },
+].filter(Boolean) as Array<{ href: string; label: string }>;
+
+// the theme's demo tags on the oldest post were never hers
+const DEMO_TAGS = new Set(['enjoy', 'luxury', 'popular', 'weekend']);
+const tags = post.tags.filter((t) => !DEMO_TAGS.has(t.toLowerCase()));
+
+const thumb = async (p: Post | null) => (p && hasImg(p.image) ? (await getImage({ src: img(p.image!), width: 520, format: 'webp', quality: 72 })).src : null);
+const [olderThumb, newerThumb] = await Promise.all([thumb(older), thumb(newer)]);
+const short = (p: Post) => { const t = splitTitle(p.title); return curly(t.main); };
+const monthYear = (p: Post) => { const x = dateParts(p.date)!; return `${x.mon} ${x.y}`; };
+
+---
+<Base title={`${post.title} · Ilysia Pierce`} description={post.excerpt}>
+  <article class="sb" data-story data-no={no}>
+    <header class="sb-hero">
+      <div class="container sb-top">
+        <a class="back-link" href="/news/" data-hero-in>← All stories</a>
+        <span class="sb-run" data-hero-in>Her story · page {no} of {total}</span>
+      </div>
+
+      <div class="book-wrap">
+        <div class="book" data-book>
+          <div class="half left" data-half-left>
+            <div class="page">
+              <figure class="snap">
+                <span class="snap-img">
+                  {image && (
+                    <Picture src={image} formats={['webp']} widths={[480, 800, 1200]} sizes="(max-width: 900px) 80vw, 460px" alt="" loading="eager" />
+                  )}
+                  <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+                </span>
+                <figcaption>{kicker ?? 'Her story'} · {d.month} {d.y}</figcaption>
+              </figure>
+              <img class="sprig" src="/scrap/sprig.webp" alt="" width="201" height="321" decoding="async" />
+              {older ? (
+                <a class="dog back" href={`/news/${older.slug}/`} data-cursor="link"><span class="dog-l">Turn back</span><span class="visually-hidden">: {short(older)}</span></a>
+              ) : null}
+            </div>
+          </div>
+
+          <div class="half right" data-half-right>
+            <div class="page">
+              <div class="pg-top"><span>No. {pad(no)} of {pad(total)}</span><span>{d.y}</span></div>
+              <div class="mid">
+              <span class="stamp" aria-hidden="true"><span>{d.d} {d.mon} {d.y}</span></span>
+              <h1 class="title" data-length={main.length > 34 ? 'long' : 'short'}>
+                {kicker && <span class="kicker">{kicker}<span class="visually-hidden"> — </span></span>}
+                <span class="main">{main}</span>
+              </h1>
+              <p class="when"><time datetime={post.date}>{d.day}, {d.month} {d.d}, {d.y}</time></p>
+              </div>
+              <div class="inside">
+                <span class="inside-k">On this page</span>
+                <ul>
+                  {inside.map((x) => <li><a href={x.href} data-jump><span>{x.label}</span><span class="lead-dots"></span><span aria-hidden="true">↓</span></a></li>)}
+                </ul>
+              </div>
+              {newer ? (
+                <a class="dog next" href={`/news/${newer.slug}/`} data-cursor="link"><span class="dog-l">Turn the page</span><span class="visually-hidden">: {short(newer)}</span></a>
+              ) : (
+                <span class="tbc">To be continued…</span>
+              )}
+            </div>
+          </div>
+          <span class="ribbon" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- for the opening / page-turn animation (cloned by scripts/storybook.ts) -->
+      <template data-tpl-cover>
+        <div class="half right cover">
+          <span class="cover-frame"></span>
+          <span class="cover-k">Her story</span>
+          <Signature class="cover-sig" />
+          <span class="cover-t">in light</span>
+          <span class="cover-no">No. {pad(no)}</span>
+        </div>
+      </template>
+      <template data-tpl-blank><div class="half right blank"><div class="page"></div></div></template>
+    </header>
+
+    <div class="container sheet-wrap" id="story">
+      <div class="sheet">
+        <span class="holes" aria-hidden="true"><i></i><i></i><i></i></span>
+        {rendered.map((p, k) => {
+          if (p.kind === 'html') return <div class:list={['prose', 'part', { lead: k === leadAt }]} set:html={p.html} />;
+          if (p.kind === 'video') return (
+            <figure class="still" id={k === firstVideo ? 'watch' : undefined}>
+              <span class="tape t1" aria-hidden="true"></span><span class="tape t2" aria-hidden="true"></span>
+              <div class="yt" data-youtube={p.id} data-title={main}></div>
+              <figcaption>Watch · {main}</figcaption>
+            </figure>
+          );
+          return (
+            <section class="programme" id={k === firstCredits ? 'credits' : undefined} aria-label="Credits" data-programme>
+              <div class="prog-card">
+                <p class="prog-head"><span class="prog-k">The programme</span><span class="prog-t">{main}</span></p>
+                {p.groups.map((g) => (
+                  <div class="prog-group">
+                    {g.title && <h2 class="prog-gt">{g.title}</h2>}
+                    <dl>
+                      {g.rows.map((r) => (r.role
+                        ? <div class="row"><dt>{r.role}</dt><dd>{r.name}</dd></div>
+                        : <div class="row full"><dd>{r.name}</dd></div>))}
+                    </dl>
+                  </div>
+                ))}
+              </div>
+              <span class="pocket" aria-hidden="true"><span>Programme</span></span>
+            </section>
+          );
+        })}
+        {tags.length > 0 && (
+          <div class="labels-wrap">
+            <span class="labels-k">Filed under</span>
+            <ul class="labels">{tags.map((t) => <li>{t}</li>)}</ul>
+          </div>
+        )}
+      </div>
+    </div>
+
+    <nav class="container turn" aria-label="Turn the page">
+      {older ? (
+        <a class="leafc back" href={`/news/${older.slug}/`} data-cursor="link">
+          <span class="lc-k">← Turn back · page {no - 1}</span>
+          <span class="lc-t">{short(older)}</span>
+          <span class="lc-d">{monthYear(older)}</span>
+          {olderThumb && <img class="lc-img" src={olderThumb} alt="" loading="lazy" decoding="async" />}
+        </a>
+      ) : (
+        <a class="leafc back first" href="/news/" data-cursor="link">
+          <span class="lc-k">← Close the book</span>
+          <span class="lc-t">This is where her story begins</span>
+          <span class="lc-d">All stories</span>
+        </a>
+      )}
+      {newer ? (
+        <a class="leafc next" href={`/news/${newer.slug}/`} data-cursor="link">
+          <span class="lc-k">Turn the page · page {no + 1} →</span>
+          <span class="lc-t">{short(newer)}</span>
+          <span class="lc-d">{monthYear(newer)}</span>
+          <span class="peel" aria-hidden="true">
+            {newerThumb && <img src={newerThumb} alt="" loading="lazy" decoding="async" />}
+            <span class="fold"></span>
+          </span>
+        </a>
+      ) : (
+        <div class="leafc next last">
+          <span class="lc-k">To be continued…</span>
+          <span class="lc-t">The next page is still being written</span>
+          <a class="lc-d lc-link" href="/performances/" data-cursor="link">See where she sings next →</a>
+        </div>
+      )}
+    </nav>
+
+    <section class="container contents" aria-labelledby="contents-title">
+      <span class="eyebrow">Contents</span>
+      <h2 id="contents-title" class="h3">Her story, <em>page by page</em></h2>
+      <ol class="toc">
+        {chrono.map((p, k) => (
+          <li class:list={{ here: k + 1 === no }}>
+            <a href={`/news/${p.slug}/`} aria-current={k + 1 === no ? 'page' : undefined}>
+              <span class="n">{pad(k + 1)}</span>
+              <span class="t">{curly(p.title)}{k + 1 === no && <span class="you">You are here</span>}</span>
+              <span class="lead-dots"></span>
+              <span class="d">{monthYear(p)}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </article>
+</Base>
+
+<style>
+  /* ------------------------------------------------------------------ the book */
+  /* paper grain for every sheet in the scrapbook: a faint transparent layer of fibres over its colour */
+  .sb { --grain: url('/scrap/grain.webp') 0 0 / 256px 256px; }   /* (on this page's own element: scoped styles don't reach the layout's main) */
+  .sb-hero {
+    position: relative; padding: clamp(104px, 12vh, 128px) 0 0;
+    background: radial-gradient(55% 60% at 20% 30%, rgb(var(--accent-rgb) / 0.08), transparent 70%), radial-gradient(50% 60% at 85% 20%, rgb(var(--accent-2-rgb) / 0.1), transparent 70%), var(--bg);
+  }
+  .sb-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .sb-run { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
+  .book-wrap { padding: 22px var(--pad) 0; }
+  .book {
+    --cloth: #8c2d52; --paper: #fffaf1; --ink: #3a2c3a;
+    position: relative; width: min(1180px, 100%); margin-inline: auto; display: grid; grid-template-columns: 1fr;
+  }
+  html.js-motion .book:not(.is-set) { visibility: hidden; animation: sb-show 0s linear 3s forwards; }
+  @keyframes sb-show { to { visibility: visible; } }
+  .half {
+    position: relative; padding: 12px;
+    /* woven rose book-cloth (public/scrap/cloth.webp), lit from the top left */
+    background: linear-gradient(160deg, rgb(255 225 238 / 0.12), transparent 42%, rgb(30 0 15 / 0.24)), url('/scrap/cloth.webp') 0 0 / 256px 256px;
+  }
+  .half.left { border-radius: 12px 12px 0 0; padding-bottom: 0; }
+  .half.right { border-radius: 0 0 12px 12px; padding-top: 0; }
+  .page {
+    position: relative; height: 100%; overflow: hidden; color: var(--ink);
+    background: var(--grain), radial-gradient(130% 90% at 50% 40%, #fffdf9, var(--paper) 55%, #f6ecdc);
+  }
+  .half.left .page { padding: 30px 22px 70px; display: grid; place-items: center; box-shadow: inset 0 -14px 20px -16px rgb(80 50 30 / 0.3); }
+  .half.right .page { padding: 30px 26px 64px; display: flex; flex-direction: column; }
+
+  @media (min-width: 900px) {
+    .book { grid-template-columns: 1fr 1fr; height: clamp(540px, calc(100svh - 200px), 700px); }
+    .half.left { border-radius: 12px 0 0 12px; padding: 14px 0 14px 14px; }
+    .half.right { border-radius: 0 12px 12px 0; padding: 14px 14px 14px 0; }
+    .half.left .page {
+      padding: 40px 40px 52px;
+      background: var(--grain), linear-gradient(to left, rgb(90 55 30 / 0.16), rgb(90 55 30 / 0.04) 5%, transparent 11%), radial-gradient(130% 90% at 50% 40%, #fffdf9, var(--paper) 55%, #f6ecdc);
+      box-shadow: -1px 1px 0 #efe5d5, -2px 2px 0 #fbf4e8, -3px 3px 0 #e7dccb, -4px 4px 0 #f7efe2;
+    }
+    .half.right .page {
+      padding: 38px 54px 56px 56px;
+      background: var(--grain), linear-gradient(to right, rgb(90 55 30 / 0.18), rgb(90 55 30 / 0.05) 5%, transparent 11%), radial-gradient(130% 90% at 50% 40%, #fffdf9, var(--paper) 55%, #f6ecdc);
+      box-shadow: 1px 1px 0 #efe5d5, 2px 2px 0 #fbf4e8, 3px 3px 0 #e7dccb, 4px 4px 0 #f7efe2;
+    }
+  }
+  /* a plain shadow (a filter here would redraw the whole book on every frame of a page turn) */
+  .book { border-radius: 12px; box-shadow: 0 46px 70px -36px rgb(60 30 50 / 0.42), 0 10px 24px -12px rgb(60 30 50 / 0.2); }
+
+  /* left page: the photograph */
+  .snap {
+    position: relative; margin: 0; max-width: 88%; padding: 12px 12px 14px; background: #fff; rotate: -2deg;
+    box-shadow: 0 20px 34px -18px rgb(50 25 40 / 0.5), 0 2px 6px rgb(50 25 40 / 0.14);
+    transition: rotate 0.8s var(--ease-out), translate 0.8s var(--ease-out), box-shadow 0.8s var(--ease-out);
+  }
+  .snap:hover { rotate: -0.6deg; translate: 0 -4px; box-shadow: 0 30px 44px -20px rgb(50 25 40 / 0.5), 0 2px 6px rgb(50 25 40 / 0.14); }
+  .snap :global(img) { display: block; width: auto; max-width: 100%; height: auto; max-height: min(46svh, 420px); object-fit: contain; }
+  @media (max-width: 899px) { .snap :global(img) { max-height: 60svh; } }
+  .snap-img { position: relative; display: block; }
+  .snap figcaption { margin-top: 12px; text-align: center; font-family: var(--serif); font-style: italic; font-size: 1.05rem; line-height: 1.2; color: #5d4757; text-wrap: balance; }
+  .corner { position: absolute; width: 26px; height: 26px; background: #32263a; }
+  .corner.tl { left: 4px; top: 4px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .corner.tr { right: 4px; top: 4px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .corner.bl { left: 4px; bottom: 4px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .corner.br { right: 4px; bottom: 4px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  /* a pressed sprig (a picture of a 3D model), a little faded */
+  .sprig { position: absolute; right: 4%; bottom: 2%; width: clamp(72px, 9vw, 118px); height: auto; rotate: 14deg; opacity: 0.92; pointer-events: none; }
+
+  /* right page: number, stamp, title, contents */
+  .pg-top { display: flex; justify-content: space-between; font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgb(58 44 58 / 0.55); }
+  .mid { display: flex; flex-direction: column; margin-block: auto; padding-block: 22px 18px; }
+  .stamp {
+    align-self: flex-start; padding: 3px; border: 2px solid rgb(185 70 111 / 0.8); border-radius: 4px; rotate: -4deg;
+    color: rgb(185 70 111 / 0.9); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase;
+    /* inked by hand: uneven, a few gaps */
+    -webkit-mask: url('/scrap/ink.webp') 50% 50% / cover; mask: url('/scrap/ink.webp') 50% 50% / cover;
+  }
+  .stamp span { display: block; padding: 6px 12px 5px 14px; border: 1px solid rgb(185 70 111 / 0.55); border-radius: 2px; }
+  .title { margin-top: 24px; font-weight: 400; }
+  .kicker { display: block; font-family: var(--sans); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #6c58ad; line-height: 1.5; }
+  .main { display: block; margin-top: 10px; font-family: var(--serif); font-size: clamp(2.3rem, 3.9vw, 4rem); line-height: 0.98; letter-spacing: -0.022em; color: #2a2240; }
+  .title[data-length='long'] .main { font-size: clamp(2rem, 3.1vw, 3.2rem); }
+  .when { margin-top: 14px; font-family: var(--serif); font-style: italic; font-size: 1.15rem; color: rgb(58 44 58 / 0.75); }
+  .inside { padding-top: 8px; }
+  .inside-k { font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgb(58 44 58 / 0.55); }
+  .inside ul { margin-top: 8px; }
+  .inside a { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-size: 0.95rem; color: var(--ink); transition: color 0.3s; }
+  .inside a:hover { color: #b9466f; }
+  .lead-dots { flex: 1; min-width: 20px; border-bottom: 1px dotted rgb(58 44 58 / 0.35); translate: 0 -4px; }
+  .tbc { position: absolute; right: 30px; bottom: 22px; font-family: var(--serif); font-style: italic; color: rgb(58 44 58 / 0.6); }
+
+  /* dog-eared corners: turn to the next / previous story */
+  .dog { position: absolute; bottom: 0; width: 56px; height: 56px; z-index: 2; }
+  .dog.next { right: 0; }
+  .dog.back { left: 0; }
+  .dog::before, .dog::after { content: ''; position: absolute; inset: 0; transition: scale 0.5s var(--ease-out); }
+  .dog.next::before, .dog.next::after { transform-origin: 100% 100%; }
+  .dog.back::before, .dog.back::after { transform-origin: 0 100%; }
+  /* where the corner is folded away, the cover board shows */
+  .dog.next::after { background: linear-gradient(135deg, transparent 50%, var(--cloth) 50%); }
+  .dog.back::after { background: linear-gradient(225deg, transparent 50%, var(--cloth) 50%); }
+  /* the folded-over flap */
+  .dog.next::before { z-index: 1; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, #fffaf0, #e2cba8 50%); }
+  .dog.back::before { z-index: 1; clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(225deg, #fffaf0, #e2cba8 50%); }
+  .dog:hover::before, .dog:focus-visible::before, .dog:hover::after, .dog:focus-visible::after { scale: 1.55; }
+  .dog-l {
+    position: absolute; bottom: 16px; white-space: nowrap; font-family: var(--serif); font-style: italic; font-size: 1rem; color: #8c2d52;
+    opacity: 0; transition: opacity 0.4s, translate 0.5s var(--ease-out);
+  }
+  .dog.next .dog-l { right: 92px; translate: 8px 0; }
+  .dog.back .dog-l { left: 92px; translate: -8px 0; }
+  .dog:hover .dog-l, .dog:focus-visible .dog-l { opacity: 1; translate: 0 0; }
+  @media (hover: none) { .dog-l { opacity: 0.85; translate: 0 0 !important; } .dog.next .dog-l { right: 64px; } .dog.back .dog-l { left: 64px; } }
+
+  .ribbon {
+    position: absolute; z-index: 3; top: -8px; width: 16px; height: calc(100% + 52px); pointer-events: none;
+    right: 18%;
+    /* satin (pictures of a 3D ribbon with its shadow): the body repeats down to the V-cut tail */
+    width: 24px; padding-bottom: 76px; box-sizing: border-box;
+    background: url('/scrap/ribbon-body.webp') 0 0 / 100% auto repeat-y; background-clip: content-box;
+  }
+  .ribbon::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 78px; background: url('/scrap/ribbon-tail.webp') 0 100% / 100% 100% no-repeat; }
+  @media (max-width: 899px) { .ribbon { right: 9px; top: -6px; height: calc(100% + 40px); } }
+  @media (min-width: 900px) { .ribbon { right: auto; left: calc(50% + 26px); } }
+
+  /* cover + blank page, used only while the book opens or a page turns */
+  .cover {
+    display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; color: #f3c27a; height: 100%;
+    border-radius: 0 12px 12px 0; padding: 0;
+  }
+  .cover-frame { position: absolute; inset: 22px; border: 1px solid rgb(243 194 122 / 0.6); border-radius: 6px; box-shadow: inset 0 0 0 5px transparent, inset 0 0 0 6px rgb(243 194 122 / 0.35); }
+  .cover-k { font-size: 0.72rem; letter-spacing: 0.34em; text-transform: uppercase; }
+  .cover :global(.cover-sig) { width: min(62%, 300px); height: auto; color: #f3c27a; margin-block: 6px; }
+  .cover-t { font-family: var(--serif); font-style: italic; font-size: 1.6rem; }
+  .cover-no { margin-top: 22px; font-size: 0.7rem; letter-spacing: 0.3em; color: rgb(243 194 122 / 0.75); }
+  @media (max-width: 899px) { .cover { border-radius: 12px; } }
+  .blank .page { height: 100%; }
+  /* own layers, rastered once: only the compositor moves them (no repaint per frame on CPU-only machines) */
+  .book :global(.leaf3d) { position: absolute; z-index: 5; top: 0; bottom: 0; left: 50%; width: 50%; transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; }
+  .book :global(.leaf3d.whole) { left: 0; width: 100%; }
+  .book :global(.leaf3d .face) { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; }
+  .book :global(.leaf3d .face.back) { transform: rotateY(180deg); }
+  .book :global(.leaf3d .face > .half) { height: 100%; }
+  .book :global(.leaf3d .shade) { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: linear-gradient(to right, rgb(40 20 30 / 0.5), rgb(40 20 30 / 0.12)); }
+  html.low-gfx .book :global(.leaf3d .shade) { display: none; }   /* two fewer layers to blend on the CPU */
+  .book :global(.leaf3d .face.back .shade) { background: linear-gradient(to left, rgb(40 20 30 / 0.5), rgb(40 20 30 / 0.12)); }
+  /* closed: no left half at all; turning: the page the leaf lands on is blank paper until it lands */
+  .book:global(.is-closed) [data-half-left], .book :global(.half.is-hidden .page > *) { visibility: hidden; }
+
+  /* ------------------------------------------------------------------ the loose sheet */
+  .sheet-wrap { padding-top: clamp(80px, 10vw, 140px); scroll-margin-top: 80px; }
+  .sheet {
+    position: relative; max-width: 860px; margin-inline: auto; padding: clamp(40px, 6vw, 84px) clamp(22px, 6vw, 88px) clamp(48px, 6vw, 84px);
+    background: var(--grain), radial-gradient(120% 70% at 50% 0%, #fffdf9, #fdf7ee); border-radius: 4px; color: var(--text);
+    box-shadow: 0 50px 80px -60px rgb(42 34 64 / 0.45), 0 0 0 1px rgb(42 34 64 / 0.06);
+  }
+  .holes { position: absolute; left: clamp(8px, 2vw, 26px); top: 80px; display: grid; gap: 140px; }
+  .holes i { width: 14px; height: 14px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 2px 3px rgb(42 34 64 / 0.25); }
+  @media (max-width: 620px) { .holes { display: none; } }
+  .part + .part, .part + .still, .still + .part, .programme + .part { margin-top: 1.4em; }
+  .sheet .prose { max-width: none; }
+  .lead :global(:is(h3, h4, p):first-child) {
+    font-family: var(--serif); font-weight: 400; font-size: clamp(1.45rem, 2.2vw, 1.95rem); line-height: 1.3; color: var(--text); letter-spacing: -0.01em;
+  }
+  .lead :global(:is(h3, h4, p):first-child strong) { font-weight: 400; color: var(--accent-hi); }
+  .sheet :global(.prose h5), .sheet :global(.prose h6) { background: rgb(185 70 111 / 0.05); }
+
+  .still { position: relative; margin: 48px clamp(-24px, -2vw, 0px) 0; padding: 12px 12px 16px; background: #fff; rotate: -0.7deg; box-shadow: 0 30px 50px -30px rgb(42 34 64 / 0.5), 0 2px 6px rgb(42 34 64 / 0.1); }
+  .still:has(iframe) { rotate: 0deg; transition: rotate 0.6s var(--ease-out); }
+  .still :global(.yt) { border-radius: 2px; box-shadow: none; }
+  .still figcaption { margin-top: 14px; text-align: center; text-wrap: balance; font-family: var(--serif); font-style: italic; font-size: 1.1rem; color: #5d4757; }
+  /* washi tape (pictures of a 3D strip: a little see-through, torn ends) */
+  .tape { position: absolute; z-index: 2; top: -19px; width: 130px; height: 43px; background: url('/scrap/tape-a.webp') 0 0 / 100% 100% no-repeat; }
+  .tape.t2 { background-image: url('/scrap/tape-b.webp'); }
+  .tape.t1 { left: 12%; rotate: -5deg; }
+  .tape.t2 { right: 10%; rotate: 4deg; }
+
+  /* the programme card, sliding out of its pocket */
+  .programme { position: relative; margin: 64px auto 0; max-width: 580px; padding-bottom: 44px; clip-path: inset(-120px -120px 0 -120px); }
+  .prog-card {
+    position: relative; z-index: 1; padding: 38px clamp(22px, 5vw, 44px) 110px; text-align: center;
+    background: var(--grain), linear-gradient(#fbf2e2, #f7ead5); border: 1px solid rgb(120 80 40 / 0.16);
+    box-shadow: 0 20px 40px -26px rgb(60 30 20 / 0.45);
+  }
+  .prog-card::before { content: ''; position: absolute; inset: 10px; border: 1px solid rgb(140 45 82 / 0.22); pointer-events: none; }
+  .prog-head { display: grid; gap: 6px; }
+  .prog-k { font-size: 0.66rem; letter-spacing: 0.3em; text-transform: uppercase; color: #8c2d52; }
+  .prog-t { font-family: var(--serif); font-style: italic; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.15; color: var(--text); }
+  .prog-head::after { content: '✦'; color: #b9466f; font-size: 0.8rem; margin-top: 8px; }
+  .prog-group { margin-top: 22px; }
+  .prog-gt { font-family: var(--sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: #6c58ad; margin-bottom: 8px; }
+  .prog-group dl { margin: 0; }
+  .row { display: grid; grid-template-columns: auto minmax(16px, 1fr) auto; align-items: baseline; gap: 8px; padding: 4px 0; text-align: left; font-size: 0.9rem; line-height: 1.4; }
+  .row::before { content: ''; grid-column: 2; grid-row: 1; border-bottom: 1px dotted rgb(42 34 64 / 0.3); translate: 0 -5px; }
+  .row dt { grid-column: 1; grid-row: 1; color: var(--text-dim); max-width: 26ch; }
+  .row dd { grid-column: 3; grid-row: 1; margin: 0; color: var(--text); font-weight: 500; text-align: right; max-width: 28ch; }
+  .row.full { display: block; text-align: center; }
+  .row.full::before { display: none; }
+  .row.full dd { text-align: center; max-width: none; }
+  @media (max-width: 560px) {
+    .row { display: block; text-align: center; padding: 6px 0; }
+    .row::before { display: none; }
+    .row dt { max-width: none; font-size: 0.8rem; }
+    .row dd { text-align: center; max-width: none; }
+  }
+  .pocket {
+    position: absolute; z-index: 2; left: -5%; right: -5%; bottom: 0; height: 132px; display: grid; place-items: end center; padding-bottom: 30px;
+    background: linear-gradient(#ead7bd, #ddc4a3); clip-path: polygon(0 22%, 50% 0, 100% 22%, 100% 100%, 0 100%);
+  }
+  .pocket::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent 49.6%, rgb(120 80 40 / 0.14) 50%, transparent 50.4%), linear-gradient(to bottom left, transparent 49.6%, rgb(120 80 40 / 0.14) 50%, transparent 50.4%); }
+  .pocket span { position: relative; font-family: var(--serif); font-style: italic; font-size: 1.1rem; color: rgb(90 55 30 / 0.7); }
+
+  .labels-wrap { margin-top: 56px; padding-top: 26px; border-top: 1px dashed rgb(42 34 64 / 0.18); }
+  .labels-k { font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-faint); }
+  .labels { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .labels li {
+    position: relative; padding: 5px 14px 5px 22px; font-size: 0.8rem; color: #5d4757; background: #f4e7d1;
+    clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+  }
+  .labels li::before { content: ''; position: absolute; left: 9px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #fdf7ee; box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.2); }
+
+  /* ------------------------------------------------------------------ turn the page */
+  .turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 1080px; margin-top: clamp(90px, 11vw, 150px); }
+  @media (min-width: 760px) { .turn { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; } }
+  .leafc {
+    position: relative; overflow: hidden; display: grid; align-content: start; gap: 10px; min-height: 250px; padding: 34px 40px 40px;
+    background: var(--grain), radial-gradient(130% 90% at 50% 40%, #fffdf9, #fffaf1 55%, #f6ecdc); color: #3a2c3a;
+    box-shadow: 0 30px 50px -40px rgb(42 34 64 / 0.5), 0 0 0 1px rgb(42 34 64 / 0.06);
+  }
+  .leafc.back { border-radius: 10px; background: var(--grain), linear-gradient(to left, rgb(90 55 30 / 0.1), transparent 9%), radial-gradient(130% 90% at 50% 40%, #fffdf9, #fffaf1 55%, #f6ecdc); }
+  .leafc.next { border-radius: 10px; background: var(--grain), linear-gradient(to right, rgb(90 55 30 / 0.12), transparent 9%), radial-gradient(130% 90% at 50% 40%, #fffdf9, #fffaf1 55%, #f6ecdc); text-align: right; justify-items: end; }
+  @media (min-width: 760px) { .leafc.back { border-radius: 10px 0 0 10px; } .leafc.next { border-radius: 0 10px 10px 0; } }
+  .lc-k { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: #8c2d52; }
+  .lc-t { max-width: 20ch; font-family: var(--serif); font-size: clamp(1.7rem, 2.6vw, 2.4rem); line-height: 1.05; letter-spacing: -0.015em; transition: color 0.4s; }
+  .lc-d { font-family: var(--serif); font-style: italic; color: rgb(58 44 58 / 0.65); }
+  a.leafc:hover .lc-t { color: #b9466f; }
+  .lc-img { position: absolute; left: 40px; bottom: -40px; width: 46%; max-width: 230px; rotate: -5deg; border: 8px solid #fff; box-shadow: 0 14px 30px -14px rgb(50 25 40 / 0.5); transition: translate 0.7s var(--ease-out), rotate 0.7s var(--ease-out); }
+  .leafc.back:hover .lc-img { translate: 0 -22px; rotate: -2deg; }
+  .leafc.back:has(.lc-img) { padding-bottom: 150px; }
+  .lc-link { margin-top: 12px; color: #8c2d52; }
+  .lc-link:hover { color: #b9466f; }
+  /* the next page's corner is turned up: the next story shows underneath */
+  .peel { position: absolute; right: 0; bottom: 0; width: 170px; height: 170px; transform-origin: 100% 100%; transition: scale 0.6s var(--ease-out); }
+  .peel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .peel .fold { position: absolute; inset: 0; clip-path: polygon(0 100%, 100% 0, 0 0); background: linear-gradient(135deg, transparent 50%, #fbf2e3 50%, #e8d6bb 72%, #f7ecdb); filter: drop-shadow(-4px -4px 6px rgb(60 30 30 / 0.15)); }
+  html.low-gfx .peel .fold { filter: none; }
+  a.leafc.next:hover .peel, a.leafc.next:focus-visible .peel { scale: 1.32; }
+  .leafc.next:has(.peel) { padding-bottom: 190px; }
+
+  /* ------------------------------------------------------------------ contents */
+  .contents { max-width: 1080px; margin-top: clamp(90px, 10vw, 140px); padding-bottom: clamp(100px, 12vw, 170px); }
+  .contents .h3 { margin-top: 16px; }
+  .toc { margin-top: 30px; border-top: 1px solid var(--line); counter-reset: none; }
+  .toc a { display: grid; grid-template-columns: 3ch minmax(0, auto) minmax(24px, 1fr) auto; align-items: baseline; gap: 14px; padding: 15px 0; border-bottom: 1px solid var(--line); transition: color 0.3s, padding 0.5s var(--ease-out); }
+  .toc a:hover { color: var(--accent); padding-left: 10px; }
+  .toc .n { font-size: 0.78rem; letter-spacing: 0.1em; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+  .toc .t { font-family: var(--serif); font-size: clamp(1.15rem, 1.7vw, 1.45rem); line-height: 1.2; }
+  .toc .lead-dots { border-bottom-color: rgb(var(--text-rgb) / 0.25); }
+  .toc .d { font-size: 0.8rem; color: var(--text-faint); white-space: nowrap; }
+  .toc .here a { color: var(--accent-hi); }
+  .you { display: inline-block; margin-left: 12px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #fff; font-family: var(--sans); font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; vertical-align: 0.3em; }
+  @media (max-width: 620px) {
+    .toc a { grid-template-columns: 3ch minmax(0, 1fr); row-gap: 2px; }
+    .toc .lead-dots { display: none; }
+    .toc .d { grid-column: 2; }
+  }
+</style>

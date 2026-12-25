@@ -1,0 +1,187 @@
+---
+/**
+ * The album promo, on a walnut television (pictures rendered offline with three.js: public/home/tv*.webp, their
+ * placement in src/data/promo3d.json). The video plays behind the set's screen opening, under the glass.
+ * Behaviour: scripts/promo.ts (initTV). Without JS the video keeps its own controls.
+ */
+import { getImage } from 'astro:assets';
+import poster from '../assets/photos/promo-poster.jpg';
+import P3 from '../data/promo3d.json';
+const posterImg = await getImage({ src: poster, width: 1100, format: 'webp' });
+const T = P3.tv;
+const box = (o: { l: number; t: number; w: number; h: number }) => `left:${o.l}%;top:${o.t}%;width:${o.w}%;height:${o.h}%`;
+const knobAt = ([x, y]: number[]) => `left:${x}%;top:${y}%;width:${T.knob.size}%;background-size:${T.knob.degs[2] * 100}% 100%`;
+---
+<section class="promo" aria-labelledby="promo-title" data-promo-root>
+  <div class="container head">
+    <div>
+      <span class="eyebrow" data-reveal>Album promo · 30 sec</span>
+      <h2 id="promo-title" class="h2" data-split>Feeling <em>Blessed</em></h2>
+    </div>
+    <p class="lede" data-reveal>
+      Check out my new 30 second promo for my album, Blessed! Thank you Yaniv Raphael Bar for this wonderful
+      opportunity, filming, and editing. The promo aired numerous times during Liyah Bey Lapidot’s amazing Chanukah special on
+      JLTV! The featured song is <em>Believe In Me</em>, written, recorded &amp; mixed by my producer Sam Glaser and
+      orchestrated/arranged by my producer, Grammy award winner Sharon Farber.
+    </p>
+  </div>
+
+  <div class="tv-stage">
+    <div class="tv-dim" data-tv-dim aria-hidden="true"></div>
+    <div class="tv-move" data-tv-move>
+      <div class="tv" data-tv style={`--ar:${T.aspect}`}>
+        <span class="tv-shadow" aria-hidden="true"></span>
+        <div class="tv-screen" style={box(T.hole)} data-tv-screen role="button" tabindex="-1" aria-label="Play the promo" data-cursor-label="Play">
+          <div class="tv-pic" data-tv-pic>
+            <video
+              data-promo
+              src="/media/blessed-promo.mp4"
+              poster={posterImg.src}
+              preload="none"
+              playsinline
+              controls
+              width="848"
+              height="480"
+            ></video>
+          </div>
+          <span class="tv-snow" data-tv-snow aria-hidden="true"></span>
+          <span class="tv-osd" data-tv-osd aria-hidden="true">Volume <i></i></span>
+          <div class="tv-seek" data-tv-seek aria-hidden="true"><span class="tv-bar" data-tv-bar></span></div>
+          <img class="tv-glass" src="/home/tv-glass.webp" alt="" width="1215" height="727" loading="lazy" decoding="async" />
+        </div>
+        <img class="tv-body" src="/home/tv.webp" alt="" width={T.w} height={T.h} loading="lazy" decoding="async" />
+        <span class="tv-ant" data-tv-antenna aria-hidden="true" style={`${box(T.antenna)};transform-origin:${T.antenna.ox}% ${T.antenna.oy}%`}>
+          <img src="/home/tv-antenna.webp" alt="" width="831" height="333" loading="lazy" decoding="async" />
+        </span>
+        <span class="tv-lamp" style={box(T.lamp)} aria-hidden="true"><img src="/home/tv-lamp.webp" alt="" width="71" height="71" loading="lazy" /></span>
+        <button class="tv-knob" type="button" data-tv-power role="switch" aria-checked="false" aria-label="Power: play the promo"
+          style={knobAt(T.knob.power)}></button>
+        <span class="tv-knob" data-tv-volume role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"
+          aria-valuenow="80" style={knobAt(T.knob.volume)}></span>
+        <button class="vplay" type="button" data-tv-play hidden style={box(T.hole)} aria-label="Play the album promo">
+          <span class="ring" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+          </span>
+          <span class="vlabel">Watch the promo</span>
+        </button>
+      </div>
+    </div>
+    <p class="tv-tip" aria-hidden="true">Turn it on · drag the volume knob · touch the antenna</p>
+    <button class="tv-back" type="button" data-tv-back hidden>Step back <span aria-hidden="true">✕</span></button>
+  </div>
+</section>
+
+<style>
+  .promo { padding: clamp(80px, 9vw, 140px) 0 clamp(60px, 8vw, 120px); overflow-x: clip; }
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 120px); align-items: end; }
+  .head .h2 { margin-top: 22px; }
+  .lede em { font-family: var(--serif); font-size: 1.15em; color: var(--accent-hi); }
+
+  /* ---------------- the set: body picture with layers placed in % of it; the antenna rises above */
+  .tv-stage { position: relative; margin-top: clamp(40px, 5vw, 72px); padding-inline: var(--pad); display: grid; justify-items: center; }
+  .tv-move { position: relative; z-index: 1; width: min(820px, 92vw, 82svh); transition: transform 0.95s cubic-bezier(0.7, 0, 0.18, 1); will-change: transform; }
+  .tv-move::before { content: ''; display: block; padding-top: calc(100% / var(--ar, 1.26) * 0.24); }   /* room for the antenna */
+  .tv { position: relative; width: 100%; aspect-ratio: var(--ar); }
+  .tv > * { position: absolute; }
+  .tv-body { inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .tv-shadow {
+    left: 3%; right: 3%; bottom: -2.6%; height: 7%; z-index: 0; pointer-events: none;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(40 22 12 / 0.38), rgb(40 22 12 / 0.12) 55%, transparent 72%);
+  }
+  .tv-screen { z-index: 1; overflow: hidden; background: #0c0b10; cursor: pointer; }
+  .tv-pic { position: absolute; inset: -0.4%; }
+  .tv-pic video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0c0b10; }
+  .tv-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+  .tv-snow {
+    position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; background-size: 96px 96px; mix-blend-mode: normal;
+  }
+  .tv-snow:global(.is-on) { opacity: 0.85; animation: snow 0.12s steps(4) infinite; }
+  @keyframes snow { 0% { background-position: 0 0; } 25% { background-position: -37px 21px; } 50% { background-position: 19px -45px; } 75% { background-position: -52px -13px; } 100% { background-position: 0 0; } }
+
+  /* the tube: the picture opens from a bright line, and folds to a dot */
+  .tv-pic::after { content: ''; position: absolute; inset: 0; background: #f6fbff; opacity: 0; pointer-events: none; }
+  .tv-pic:global(.crt-on) { animation: crtOn 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .tv-pic:global(.crt-on)::after { animation: crtFlash 0.62s ease-out both; }
+  .tv-pic:global(.crt-off) { animation: crtOff 0.5s cubic-bezier(0.6, 0, 0.8, 0.4) both; }
+  .tv-pic:global(.crt-off)::after { animation: crtFlashOff 0.5s ease-in both; }
+  @keyframes crtOn { 0% { transform: scale(0.5, 0.006); } 28% { transform: scale(1, 0.006); } 62% { transform: scale(1, 1.03); } 100% { transform: none; } }
+  @keyframes crtFlash { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes crtOff { 0% { transform: none; } 45% { transform: scale(1, 0.006); } 80% { transform: scale(0.02, 0.006); } 100% { transform: scale(0, 0); } }
+  @keyframes crtFlashOff { 0% { opacity: 0; } 40%, 100% { opacity: 1; } }
+  /* after the dot and a moment of dark glass, the picture comes back (the poster, once the promo has ended) */
+  .tv-pic:global(.crt-fade) { animation: crtFade 0.9s ease-out both; }
+  @keyframes crtFade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* volume bar, seek line */
+  .tv-osd {
+    position: absolute; z-index: 2; left: 6%; bottom: 10%; padding: 0.4em 0.6em; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+    font: 600 clamp(9px, 1.6cqw, 15px) / 1 ui-monospace, 'SFMono-Regular', Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #8dff7a; text-shadow: 0 0 6px rgb(120 255 110 / 0.7); background: rgb(0 0 0 / 0.35);
+  }
+  .tv-osd i { font-style: normal; letter-spacing: 0.02em; margin-left: 0.6em; }
+  .tv-osd:global(.is-on) { opacity: 1; }
+  .tv-seek { position: absolute; z-index: 2; left: 4%; right: 4%; bottom: 4%; height: 14px; display: flex; align-items: center; cursor: pointer; opacity: 0; transition: opacity 0.3s; }
+  .tv-seek::before { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: rgb(255 255 255 / 0.22); }
+  .tv-bar { position: absolute; left: 0; right: 0; height: 2px; background: #ffe3b0; box-shadow: 0 0 6px rgb(255 214 150 / 0.8); transform: scaleX(0); transform-origin: left; }
+  .promo:global(.is-on) .tv-screen:hover .tv-seek, .promo:global(.is-on):not(:global(.is-playing)) .tv-seek { opacity: 1; }
+  .tv { container-type: inline-size; }
+
+  /* ---------------- antenna, pilot lamp, knobs */
+  .tv-ant { z-index: 3; cursor: grab; }
+  .tv-ant img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .tv-ant:global(.is-wobbling) { animation: wobble 1.05s cubic-bezier(0.3, 0, 0.3, 1); }
+  @keyframes wobble { 0% { rotate: 0deg; } 15% { rotate: 3.2deg; } 32% { rotate: -2.6deg; } 50% { rotate: 1.7deg; } 68% { rotate: -1deg; } 84% { rotate: 0.4deg; } 100% { rotate: 0deg; } }
+  .tv-lamp { z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+  .tv-lamp img { width: 100%; height: 100%; display: block; }
+  .tv-lamp::after { content: ''; position: absolute; inset: -80%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 70 30 / 0.5), rgb(255 70 30 / 0.12) 55%, transparent); }
+  .promo:global(.is-on) .tv-lamp { opacity: 1; }
+  .tv-knob {
+    z-index: 3; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; padding: 0; border: 0; cursor: pointer;
+    background: url('/home/tv-knob.webp') 0 0 no-repeat; touch-action: none;
+  }
+  [data-tv-volume] { cursor: grab; }
+  [data-tv-volume]:global(.is-turning) { cursor: grabbing; }
+  .tv-knob:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ---------------- the Watch button over the screen */
+  .vplay {
+    z-index: 4; display: grid; place-content: center; justify-items: center; gap: 14px; color: #fff;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.36)); transition: opacity 0.5s;
+  }
+  .vplay[hidden] { display: none; }
+  .ring {
+    width: clamp(64px, 13cqw, 104px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+    background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.55); color: #fff;
+    transition: transform 0.6s var(--ease-out), background-color 0.5s, color 0.5s;
+  }
+  .ring svg { width: 34%; height: 34%; margin-left: 4%; }
+  .vplay:hover .ring, .vplay:focus-visible .ring { transform: scale(1.08); background: var(--accent); border-color: var(--accent); }
+  .vlabel { font-size: clamp(0.62rem, 1.5cqw, 0.78rem); letter-spacing: 0.22em; text-transform: uppercase; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
+  .promo:global(.is-on) .vplay { opacity: 0; pointer-events: none; }
+
+  .tv-tip { margin-top: 26px; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); text-align: center; }
+  .promo:not(:global(.tv-live)) .tv-tip { display: none; }
+
+  /* ---------------- leaning in: the page dims, the set comes forward */
+  .tv-dim { position: fixed; inset: 0; z-index: 860; background: rgb(12 8 18 / 0.94); opacity: 0; visibility: hidden; transition: opacity 0.7s, visibility 0s 0.7s; }
+  .promo:global(.is-near) .tv-dim { opacity: 1; visibility: visible; transition: opacity 0.7s; }
+  .promo:global(.is-near) .tv-move { z-index: 870; }
+  .tv-back {
+    position: fixed; z-index: 880; top: calc(18px + env(safe-area-inset-top)); right: var(--pad); display: inline-flex; gap: 10px; align-items: center;
+    height: 40px; padding: 0 18px; border-radius: 999px; font-size: 0.8rem; letter-spacing: 0.08em; color: #fff;
+    background: rgb(255 255 255 / 0.1); border: 1px solid rgb(255 255 255 / 0.35);
+  }
+  .tv-back[hidden] { display: none; }
+  .tv-back:hover { background: rgb(255 255 255 / 0.2); }
+
+  /* no JS: the plain video with its own controls, no set furniture that would do nothing */
+  .promo:not(:global(.tv-live)) .tv-knob, .promo:not(:global(.tv-live)) .tv-seek { pointer-events: none; }
+  .promo:not(:global(.tv-live)) .tv-body { pointer-events: none; }
+
+  @media (max-width: 900px) {
+    .head { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tv-move { transition: none; }
+  }
+</style>

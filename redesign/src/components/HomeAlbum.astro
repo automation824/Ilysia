@@ -1,0 +1,95 @@
+---
+/**
+ * Homepage album teaser: the record slides out of the Blessed sleeve and turns as you scroll
+ * (scripts/home.ts); tap the record to play a song. The full song list lives on the Music page.
+ * The record is a picture of a 3D render (public/home/record.webp: black vinyl, the grooves' streaks of light, the
+ * gaps between songs, the dead wax), lit from fixed lights, so it stays still while only the label turns — a spinning
+ * record looks exactly like that.
+ */
+import { Picture, getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import cover from '../assets/photos/blessed-cover.jpg';
+import { songs, streaming, buyHref } from '../data/site';
+const label = await getImage({ src: cover, width: 300, format: 'webp', quality: 80 });
+---
+<section class="home-album" aria-labelledby="ha-title" data-home-album>
+  <div class="container ha-grid">
+    <div class="ha-art">
+      <div class="ha-slide" data-ha-slide>
+        <button class="ha-record" type="button" data-play="something-about-those-candles" aria-label="Play There’s Something About Those Candles" data-cursor-label="Play">
+          <img class="ha-disc" src="/home/record.webp" alt="" width="860" height="860" loading="lazy" decoding="async" />
+          <span class="ha-spin" data-ha-spin><span class="ha-turn"><img class="ha-label" src={label.src} alt="" width="300" height="300" loading="lazy" decoding="async" /></span></span>
+          <span class="ha-ring" aria-hidden="true"></span>
+          <span class="ha-hole" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="ha-sleeve">
+        <Picture src={cover} formats={['avif', 'webp']} widths={[420, 640, 900]} sizes="(max-width: 900px) 70vw, 34vw" alt="BLESSED album cover: Ilysia in a flowing red gown" loading="lazy" />
+      </div>
+      <p class="ha-tap">Tap the record to play</p>
+    </div>
+
+    <div class="ha-copy">
+      <span class="eyebrow" data-reveal>The debut album</span>
+      <h2 id="ha-title" class="display ha-title" data-split><em>Blessed</em></h2>
+      <p class="lede" data-reveal>A collection of beautiful interfaith spiritual songs about G‑d, light, and gratitude, produced by Sam Glaser and Sharon Farber.</p>
+      <ul class="ha-facts" data-reveal>
+        <li><b>{songs.length}</b> songs</li>
+        <li><b>2</b> producers</li>
+        <li><b>{streaming.length}</b> places to stream</li>
+      </ul>
+      <div class="ha-cta" data-reveal>
+        <a class="btn btn-gold" href="/album/" data-cursor="link">Open the turntable</a>
+        <a class="btn btn-ghost" href={buyHref} data-cursor="link">Get the CD</a>
+      </div>
+      <ul class="ha-stream" data-reveal aria-label="Listen on">
+        {streaming.map((s) => (
+          <li><a href={s.url} target="_blank" rel="noopener" aria-label={s.name} title={s.name} data-cursor="link"><Icon name={s.icon} />{!s.icon && <span class="amz">Amazon</span>}</a></li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-album { position: relative; padding: clamp(100px, 12vw, 180px) 0; overflow: clip; background: radial-gradient(60% 70% at 20% 50%, rgb(var(--accent-rgb) / 0.08), transparent 70%), var(--bg); }
+  .ha-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(40px, 6vw, 110px); align-items: center; }
+
+  .ha-art { position: relative; width: min(100%, 560px); }
+  /* clicks fall through the sleeve to the record (tapping the cover plays too) */
+  .ha-sleeve { pointer-events: none; position: relative; z-index: 2; width: 82%; aspect-ratio: 1; border-radius: 4px; overflow: hidden; box-shadow: 0 50px 90px -40px rgb(42 34 64 / 0.45), 0 0 0 1px rgb(42 34 64 / 0.06); }
+  .ha-sleeve :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ha-slide { position: absolute; z-index: 1; left: 3%; top: 3%; width: 76%; aspect-ratio: 1; will-change: transform; transform: translateX(34%); }
+  .ha-record { position: absolute; inset: 0; border-radius: 50%; padding: 0; border: 0; cursor: pointer; background: none; box-shadow: 0 30px 60px -20px rgb(42 34 64 / 0.55); }
+  /* the rendered disc: its frame is ±15.4 cm round a 15 cm record, so it reaches a little past the button */
+  .ha-disc { position: absolute; inset: -1.333%; width: 102.67%; height: 102.67%; max-width: none; pointer-events: none; }
+  .ha-spin, .ha-turn { position: absolute; inset: 0; border-radius: 50%; }
+  .ha-label { position: absolute; inset: 32%; width: 36%; height: 36%; border-radius: 50%; object-fit: cover; }
+  /* the paper label's edge and a soft shine from the fixed light (it does not turn with the label) */
+  .ha-ring { position: absolute; inset: 32%; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35), inset 0 0 14px rgb(0 0 0 / 0.25); background: linear-gradient(135deg, rgb(255 255 255 / 0.18), transparent 45%); }
+  .ha-hole { position: absolute; left: 50%; top: 50%; width: 3%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: var(--bg); }
+  .ha-record:global(.is-playing) .ha-turn { animation: ha-spin 1.8s linear infinite; }
+  .ha-record:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+  @keyframes ha-spin { to { transform: rotate(360deg); } }
+  .ha-tap { margin-top: 22px; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); }
+
+  .ha-title { margin-top: 22px; font-size: clamp(4.6rem, 10vw, 11rem); line-height: 0.85; }
+  .ha-copy .lede { margin-top: 28px; }
+  .ha-facts { display: flex; flex-wrap: wrap; gap: 10px 34px; margin-top: 30px; padding: 20px 0; border-block: 1px solid var(--line); color: var(--text-dim); font-size: 0.9rem; }
+  .ha-facts b { display: block; font-family: var(--serif); font-weight: 400; font-size: 2.4rem; line-height: 1; color: var(--accent); }
+  .ha-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .ha-stream { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+  .ha-stream a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; min-width: 42px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-dim); transition: color 0.3s, background-color 0.3s, border-color 0.3s; }
+  .ha-stream a:hover { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .ha-stream :global(.icon) { width: 17px; height: 17px; }
+  .amz { font-size: 0.76rem; font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .ha-grid { grid-template-columns: minmax(0, 1fr); }
+    /* narrow enough that the record, slid out, stays on screen */
+    .ha-art { width: min(80%, 420px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ha-record:global(.is-playing) .ha-turn { animation: none; }
+  }
+</style>
