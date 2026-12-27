@@ -10,7 +10,7 @@
 import { Picture, getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Signature from '../../components/Signature.astro';
-import { posts, parts as dateParts, type Post } from '../../lib/content';
+import { posts, series, parts as dateParts, type Post } from '../../lib/content';
 import { img, hasImg, renderProse } from '../../lib/assets';
 import { readStory, splitTitle, type Part } from '../../lib/story';
 
@@ -43,11 +43,14 @@ const rendered = await Promise.all(story.map(async (p): Promise<Part> => {
 }));
 const firstHtml = rendered.findIndex((p) => p.kind === 'html');
 const firstVideo = rendered.findIndex((p) => p.kind === 'video');
+// Blessed Series episodes show the series art before play (their own previews are letterboxed); all from this site
+const posterFor = (id: string) => (series.episodes.some((e) => e.youtube === id) ? '/media/series-poster.webp' : undefined);
+const isEpisode = story.some((x) => x.kind === 'video' && !!posterFor(x.id));
 const firstCredits = rendered.findIndex((p) => p.kind === 'credits');
 const leadAt = firstHtml === 0 ? 0 : -1;
 const names = rendered.reduce((s, p) => s + (p.kind === 'credits' ? p.groups.reduce((a, g) => a + g.rows.length, 0) : 0), 0);
 const inside = [
-  firstVideo >= 0 && { href: '#watch', label: 'Watch the performance' },
+  firstVideo >= 0 && { href: '#watch', label: isEpisode ? 'Watch the episode' : 'Watch the performance' },
   firstCredits >= 0 && { href: '#credits', label: `The programme · ${names} names` },
   listenTagged && { href: '#listen', label: 'Where to listen' },
   { href: '#story', label: 'Read the page' },
@@ -140,7 +143,7 @@ const monthYear = (p: Post) => { const x = dateParts(p.date)!; return `${x.mon} 
           if (p.kind === 'video') return (
             <figure class="still" id={k === firstVideo ? 'watch' : undefined}>
               <span class="tape t1" aria-hidden="true"></span><span class="tape t2" aria-hidden="true"></span>
-              <div class="yt" data-youtube={p.id} data-title={main}></div>
+              <div class="yt" data-youtube={p.id} data-title={main} data-poster={posterFor(p.id)}></div>
               <figcaption>Watch · {main}</figcaption>
             </figure>
           );

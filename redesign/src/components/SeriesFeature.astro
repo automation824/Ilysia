@@ -1,0 +1,41 @@
+---
+/**
+ * Homepage: The Blessed Series, straight after the house tour (the first thing her old site showed). The newest
+ * episode to watch, every episode's status, and the way to the series page. Episodes: src/content/series.json.
+ */
+import EpisodeCard from './EpisodeCard.astro';
+import { series, latestEpisode } from '../lib/content';
+---
+<section id="series" class="sf section" aria-labelledby="sf-title">
+  <div class="container sf-grid">
+    <div class="sf-copy">
+      <span class="eyebrow" data-reveal>New · animated music videos</span>
+      <h2 id="sf-title" class="h2" data-split>The Blessed <em>Series</em></h2>
+      <p class="lede" data-reveal>{series.tagline}</p>
+      <ol class="sf-eps" data-reveal>
+        {series.episodes.map((e) => (
+          <li class:list={{ out: !!e.youtube }}>
+            <span class="n">Episode {e.n}</span>
+            <span class="t">{e.youtube ? e.title : 'Coming soon'}</span>
+          </li>
+        ))}
+      </ol>
+      <a class="btn btn-gold" href="/blessed-series/" data-reveal data-cursor="link">All episodes</a>
+    </div>
+    {latestEpisode && <div class="sf-media" data-reveal><EpisodeCard ep={latestEpisode} big /></div>}
+  </div>
+</section>
+
+<style>
+  .sf { border-top: 1px solid var(--line); }
+  .sf-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(36px, 5vw, 96px); align-items: center; }
+  .sf-copy .h2 { margin-top: 18px; }
+  .sf-copy .lede { margin-top: 22px; max-width: 28rem; }
+  .sf-eps { display: grid; margin: 28px 0 32px; border-top: 1px solid var(--line); }
+  .sf-eps li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .sf-eps .n { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; }
+  .sf-eps .t { font-family: var(--serif); font-size: 1.2rem; text-align: right; color: var(--text-dim); }
+  .sf-eps li.out .n { color: var(--accent); }
+  .sf-eps li.out .t { color: var(--text); }
+  @media (max-width: 900px) { .sf-grid { grid-template-columns: 1fr; } }
+</style>

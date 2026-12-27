@@ -173,12 +173,26 @@ export function initStage(section: HTMLElement): () => void {
     g.fillStyle = rg; g.fillRect(0, 0, s, s);
   }
 
-  function coverPhoto(g: CanvasRenderingContext2D) {
-    const iw = img.naturalWidth, ih = img.naturalHeight;
+  // where she stands in the photo (the cantor in the prayer shawl, left of centre in the front row): the spot
+  // comes up on her, rests there, and only then wanders over the choir
+  const HER = { u: 0.435, v: 0.5 };
+  /** the photo's place on the canvas (canvas px): covering the stage below the valance; on tall screens closer in
+   *  and framed on her, so she stands above the copy instead of behind it */
+  function photoBox() {
+    const iw = img.naturalWidth || 1620, ih = img.naturalHeight || 1080;
     const top = VH * 0.7;                              // the stage sits below the valance
-    const sc = Math.max(cw / iw, (ch - top) / ih);
-    const dw = iw * sc, dh = ih * sc;
-    g.drawImage(img, (cw - dw) * 0.5, top + (ch - top - dh) * 0.55, dw, dh);
+    let sc = Math.max(cw / iw, (ch - top) / ih);
+    let dw = iw * sc, dh = ih * sc, dx = (cw - dw) * 0.5, dy = top + (ch - top - dh) * 0.55;
+    if (W < H) {
+      sc *= 1.4; dw = iw * sc; dh = ih * sc;
+      dx = clamp(cw / 2 - HER.u * dw, cw - dw, 0);
+      dy = clamp(ch * 0.3 - (HER.v - 0.05) * dh, ch - dh, top);
+    }
+    return { dx, dy, dw, dh };
+  }
+  function coverPhoto(g: CanvasRenderingContext2D) {
+    const b = photoBox();
+    g.drawImage(img, b.dx, b.dy, b.dw, b.dh);
   }
 
   function buildPhoto() {
@@ -209,11 +223,17 @@ export function initStage(section: HTMLElement): () => void {
   }
 
   /* ---------------------------------------------------------------- motion */
+  function herAt() {
+    const b = photoBox();
+    return { x: (b.dx + HER.u * b.dw) / S, y: (b.dy + HER.v * b.dh) / S };
+  }
   function drift(t: number) {
+    const h = herAt(), k = smooth(5, 11, t), s = Math.max(0, t - 5);
+    if (reduced) return h;                             // no wandering: the light stays on her
     const wide = W > H * 1.05;
     return wide
-      ? { x: W * (0.64 + 0.13 * Math.sin(t * 0.21)), y: H * (0.5 + 0.06 * Math.sin(t * 0.33 + 1.2)) }
-      : { x: W * (0.5 + 0.26 * Math.sin(t * 0.25)), y: H * (0.36 + 0.05 * Math.sin(t * 0.37 + 1)) };
+      ? { x: h.x + k * W * 0.15 * Math.sin(s * 0.21), y: h.y + k * H * 0.06 * Math.sin(s * 0.33) }
+      : { x: h.x + k * W * 0.24 * Math.sin(s * 0.25), y: h.y + k * H * 0.05 * Math.sin(s * 0.37) };
   }
 
   /** seconds since the show started (curtain cue); huge when reduced so everything is in its final state */
@@ -383,7 +403,7 @@ export function initStage(section: HTMLElement): () => void {
   document.addEventListener('visibilitychange', onVis);
   const ro = new ResizeObserver(() => { layout(); if (!running) still(); });
   ro.observe(canvas);
-  img.onload = () => { buildPhoto(); section.classList.add('is-live'); if (!running) still(); };
+  img.onload = () => { buildPhoto(); const d = drift(0); spot.x = spot.tx = d.x; spot.y = spot.ty = d.y; section.classList.add('is-live'); if (!running) still(); };
   img.src = section.dataset.src!;
   const offIntro = afterIntro(() => { showT = performance.now(); });
 

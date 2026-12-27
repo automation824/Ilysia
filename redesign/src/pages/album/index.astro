@@ -15,7 +15,7 @@ import PromoVideo from '../../components/PromoVideo.astro';
 import YouTube from '../../components/YouTube.astro';
 import Icon from '../../components/Icon.astro';
 import cover from '../../assets/photos/blessed-cover.jpg';
-import { album, series } from '../../lib/content';
+import { album, series, latestEpisode } from '../../lib/content';
 import { img, hasImg } from '../../lib/assets';
 import { buyHref, songs, streaming, tracks } from '../../data/site';
 import PLOT from '../../data/plot.json';
@@ -237,16 +237,19 @@ const seriesImage = series.image && hasImg(series.image) ? img(series.image) : n
         <h2 id="series-title" class="h2" data-split>The Blessed <em>Series</em></h2>
         <p class="lede" data-reveal>{series.tagline}</p>
         <ul class="pillars" data-reveal>{series.pillars.map((p) => <li>{p}</li>)}</ul>
-        <div class="release" data-reveal>
-          <span class="rel-label">{series.releaseLabel}</span>
-          <span class="rel-title">{series.releaseTitle}</span>
-          <span class="rel-note">{series.releaseNote}</span>
-        </div>
+        {latestEpisode && (
+          <div class="release" data-reveal>
+            <span class="rel-label">Episode {latestEpisode.n} · out now</span>
+            <span class="rel-title">{latestEpisode.title}</span>
+            <span class="rel-note">{latestEpisode.note}</span>
+          </div>
+        )}
+        <a class="btn btn-gold series-all" href="/blessed-series/" data-reveal data-cursor="link">All episodes</a>
         <a class="btn btn-ghost" href="/contact/?topic=event" data-reveal data-cursor="link">Collaborate? Reach out</a>
       </div>
       <div class="series-media" data-reveal>
         {seriesImage && <Picture src={seriesImage} formats={['webp']} widths={[700, 1200]} sizes="(max-width: 900px) 92vw, 50vw" alt="The Blessed Series artwork: an animated Ilysia with her dogs in a golden landscape" class="series-art" />}
-        {series.youtube && <YouTube id={series.youtube} title={series.releaseTitle} label="Watch the animated video" />}
+        {latestEpisode?.youtube && <YouTube id={latestEpisode.youtube} title={`The Blessed Series, Episode ${latestEpisode.n}: ${latestEpisode.title}`} label="Watch the animated video" poster="/media/series-poster.webp" />}
       </div>
     </div>
   </section>
@@ -446,6 +449,7 @@ const seriesImage = series.image && hasImg(series.image) ? img(series.image) : n
   .rel-title { font-family: var(--serif); font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.1; }
   .rel-note { color: var(--text-dim); font-size: 0.95rem; }
   .series-media { display: grid; gap: 18px; }
+  .series-all { margin-right: 12px; }
   .series-media :global(.series-art) { width: 100%; height: auto; border-radius: 18px; aspect-ratio: 2033 / 774; object-fit: cover; box-shadow: 0 0 0 1px var(--line); }
 
   /* ============================================================ responsive */

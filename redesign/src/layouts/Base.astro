@@ -9,8 +9,10 @@ import Signature from '../components/Signature.astro';
 import cover from '../assets/photos/blessed-cover.jpg';
 import { site, streaming } from '../data/site';
 
-interface Props { title?: string; description?: string; footerCta?: boolean }
-const { title = site.title, description = site.description, footerCta = true } = Astro.props;
+// ogImage: a 1200×630 picture in public/ for link previews (WhatsApp, iMessage, Facebook…)
+interface Props { title?: string; description?: string; footerCta?: boolean; ogImage?: string }
+const { title = site.title, description = site.description, footerCta = true, ogImage = '/og/ilysia-pierce.jpg' } = Astro.props;
+const share = new URL(ogImage, Astro.site);
 const og = await getImage({ src: cover, width: 720, format: 'jpg' });
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const jsonLd = {
@@ -34,9 +36,16 @@ const jsonLd = {
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(og.src, Astro.site)} />
+    <meta property="og:site_name" content="Ilysia Pierce" />
+    <meta property="og:image" content={share} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={share} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       // motion classes before first paint (no flash of un-animated content)

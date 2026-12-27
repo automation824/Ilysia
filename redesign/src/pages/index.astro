@@ -6,6 +6,7 @@ import VillageDoors from '../components/VillageDoors.astro';
 import HomeAlbum from '../components/HomeAlbum.astro';
 import FeaturedSong from '../components/FeaturedSong.astro';
 import PromoVideo from '../components/PromoVideo.astro';
+import SeriesFeature from '../components/SeriesFeature.astro';
 import Testimonials from '../components/Testimonials.astro';
 import NewsCard from '../components/NewsCard.astro';
 import { posts } from '../lib/content';
@@ -14,6 +15,7 @@ const latest = posts.slice(0, 3);
 <Base>
   <Scene />
   <InsideHouse />
+  <SeriesFeature />
   <VillageDoors />
   <HomeAlbum />
   <FeaturedSong />

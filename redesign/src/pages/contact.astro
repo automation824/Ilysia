@@ -297,14 +297,14 @@ const waxSeal = (cls: string) => `
       radial-gradient(60% 60% at 100% 100%, rgb(var(--accent-2-rgb) / 0.13), transparent 72%),
       linear-gradient(180deg, #fbf3e8, #f7ecee);
   }
-  /* sunlight through a window and a tree: soft mullion shadows + swaying leaf shadows (textures drawn by letter.ts) */
+  /* sunlight through a window and a tree: the soft shadows of the two window posts (no rail across them, so they
+     never make a cross) + swaying leaf shadows (textures drawn by letter.ts) */
   .light { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
   .window {
     position: absolute; inset: -10% -20%;
     background:
       linear-gradient(98deg, transparent 0 31%, rgb(70 48 96 / 0.07) 33% 35.5%, transparent 37.5%),
-      linear-gradient(98deg, transparent 0 67%, rgb(70 48 96 / 0.06) 69% 71.5%, transparent 73.5%),
-      linear-gradient(8deg, transparent 0 44%, rgb(70 48 96 / 0.05) 46% 48%, transparent 50%);
+      linear-gradient(98deg, transparent 0 67%, rgb(70 48 96 / 0.06) 69% 71.5%, transparent 73.5%);
     transform: skewX(-8deg);
   }
   .leaves {

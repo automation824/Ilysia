@@ -944,7 +944,7 @@ export function buildRoom(atlasImg: HTMLImageElement, frames: Frame[], outsideIm
   /* windows: night sky, frame, sill; velvet curtains on brass rods, gathered by tie-backs */
   for (const x of [-2.5, 2.5]) {
     add(plane(1.3, 1.3, x, 1.8, 0.02, Math.PI), mSky);
-    add(merge([box(1.36, 0.08, 0.12, x, 1.15, -0.04), box(1.36, 0.08, 0.12, x, 2.45, -0.04), box(0.06, 1.3, 0.1, x, 1.8, -0.04), box(1.3, 0.05, 0.1, x, 1.8, -0.04)]), mWood);
+    add(merge([box(1.36, 0.08, 0.12, x, 1.15, -0.04), box(1.36, 0.08, 0.12, x, 2.45, -0.04), box(1.3, 0.05, 0.1, x, 1.8, -0.04)]), mWood);   // a rail across, no upright: no cross
     put(std({ color: '#cfe4ea', roughness: 0.03, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.6 }), plane(1.3, 1.3, x, 1.8, -0.005, Math.PI));
     put(mBrassS, rbox(0.05, 0.03, 0.02, 0.006, x + 0.05, 1.8, -0.1), lathe([[0, 0], [0.008, 0], [0.008, 0.05], [0, 0.05]], x + 0.07, 1.785, -0.1, 8));
     put(mOak, rbox(1.46, 0.04, 0.16, 0.01, x, 1.13, -0.1));

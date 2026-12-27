@@ -1,8 +1,9 @@
 ---
-/** Lightweight YouTube facade; the real (privacy-enhanced) player loads only after a click. */
-interface Props { id: string; title: string; label?: string }
-const { id, title, label } = Astro.props;
+/** Lightweight YouTube facade; the real (privacy-enhanced) player loads only after a click.
+ *  poster: a picture on this site to show instead of the video's own preview (public/media/yt/<id>.webp). */
+interface Props { id: string; title: string; label?: string; poster?: string }
+const { id, title, label, poster } = Astro.props;
 ---
-<div class="yt" data-youtube={id} data-title={title} data-label={label} data-cursor-label="Play">
+<div class="yt" data-youtube={id} data-title={title} data-label={label} data-poster={poster} data-cursor-label="Play">
   <noscript><a href={`https://www.youtube.com/watch?v=${id}`}>Watch “{title}” on YouTube</a></noscript>
 </div>

@@ -35,7 +35,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <Base title="About Ilysia · Ilysia Pierce" description="Singer, cantor and recording artist Ilysia Pierce has led services at Temple of the Arts since 1999 and performed at the Walt Disney Concert Hall, the Ford Amphitheater and the Saban Theatre.">
 
-  <!-- ============================================================ the voice: her portrait drawn as living sound waves -->
+  <!-- ============================================================ the voice: her portrait, with gold sound waves running over it -->
   <section class="voice night" data-voice data-src={portraitSrc} aria-labelledby="about-title">
     <canvas class="voice-canvas" data-voice-canvas aria-hidden="true"></canvas>
     <img class="voice-fallback" src={portraitSrc} alt="" aria-hidden="true" />
@@ -51,7 +51,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
         <a class="btn btn-ghost" href="#story" data-cursor="link">Read her story ↓</a>
       </div>
     </div>
-    <p class="voice-tip" data-voice-tip>Move across the waves — her portrait is drawn in sound</p>
+    <p class="voice-tip" data-voice-tip>Move across the photo</p>
   </section>
 
   <!-- ============================================================ backstage: her story, read beside the dressing-room mirror -->
@@ -153,7 +153,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .i-pause { display: none; }
   :global(.is-playing) > .play-ico .i-play { display: none; }
   :global(.is-playing) > .play-ico .i-pause { display: block; }
-  .voice-tip { position: absolute; right: var(--pad); bottom: 30px; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
+  .voice-tip { position: absolute; left: 70%; translate: -50% 0; bottom: 30px; white-space: nowrap; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
 
   /* ------------------------------------------------ backstage: the dressing-room mirror */
   .backstage { padding-block: clamp(90px, 11vw, 160px) clamp(70px, 9vw, 130px); background: radial-gradient(60% 50% at 20% 10%, rgb(var(--accent-rgb) / 0.07), transparent 70%), var(--bg); }
@@ -223,11 +223,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     padding: 0 17% 15%; background: url('/about/window.webp') center / 100% 100% no-repeat;
     filter: drop-shadow(0 30px 34px rgb(42 34 64 / 0.28));
   }
-  /* a leaded window: diamond panes and a centre bar, warm light coming through */
+  /* a leaded window: diamond panes only, warm light coming through */
   .t-glass {
     position: absolute; inset: 12px; z-index: -2; border-radius: 999px 999px 12px 12px;
     background:
-      linear-gradient(90deg, transparent calc(50% - 3px), #2a2240 calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
       repeating-linear-gradient(45deg, rgb(28 20 40 / 0.85) 0 2px, transparent 2px 38px),
       repeating-linear-gradient(-45deg, rgb(28 20 40 / 0.85) 0 2px, transparent 2px 38px),
       radial-gradient(75% 55% at 50% 32%, #fff0c8 0%, #f2b35c 24%, #d9708f 50%, #7a68b8 74%, #2f3a7a 100%);

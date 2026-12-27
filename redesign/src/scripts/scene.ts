@@ -230,7 +230,10 @@ const KEY_PHOTO = [-1, 0, 1, 2, 3, 4, 5, -1, 6, 7, 8, 9, 10, 11, -1];
 const STOPS = KEY_PHOTO.length;
 const stopWalk = (k: number) => k / (STOPS - 1);
 const stopOfPhoto = (i: number) => KEY_PHOTO.indexOf(i);
-const TIP = 'Drag to look around · click a photo or use ← → to walk · scroll on to leave the house';
+// phones and tablets have no arrow keys: the hint speaks of swiping and tapping there
+const TIP = matchMedia('(pointer: coarse)').matches
+  ? 'Swipe to look around · tap a photo to walk to it · scroll on to leave the house'
+  : 'Drag to look around · click a photo or use ← → to walk · scroll on to leave the house';
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** dragging on the picture turns you round (any distance); a press that does not move stays a click. Horizontal
@@ -489,7 +492,9 @@ function initSequence(root: HTMLElement, el: {
   }) : null;
   const openDoor = () => {
     if (prog >= T.door[1]) { scrollToProgress(ROOM_START); return; }
-    notes?.burst(); sLook.reset(); walkIn(Math.max(prog, target), ROOM_START, progY, lenis);
+    notes?.burst(); sLook.reset();
+    if (list.length) { aheadTo = indexFor(tourP(ROOM_START, walker.w.target)); pumpRef(); }   // fetch the whole way in now: the walk takes ~4 s
+    walkIn(Math.max(prog, target), ROOM_START, progY, lenis);
   };
   const sLook = bindLook(el.canvas, { enabled: () => target < T.door[0] && prog < T.door[0] && !html.classList.contains('intro'), wake: () => start(), openDoor }, cleanups);
   const sui = streetUI(root, { hover: (on) => notes?.hover(on) }, cleanups);
@@ -555,6 +560,7 @@ function initSequence(root: HTMLElement, el: {
   const bitmaps = new Map<number, ImageBitmap>();
   const pending = new Set<number>();
   const WINDOW = 10;
+  let pumpRef: () => void = () => {}, pumpTo = -1, aheadTo = -1;   // the frame loader (set once the manifest is in), the frame it last loaded around, and how far a walk-in will go
   const ensureBitmaps = (center: number) => {
     for (let d = 0; d <= WINDOW; d++) for (const i of [center + d, center - d]) {
       const im = imgs[i];
@@ -646,7 +652,9 @@ function initSequence(root: HTMLElement, el: {
     const settled = prog === target && !walker.moving;
     if (!list.length) return;
     const want = indexFor(tourP(prog, walker.w.prog));
-    ensureBitmaps(indexFor(tourP(target, walker.w.target)));
+    const cT = indexFor(tourP(target, walker.w.target));
+    if (cT !== pumpTo) pumpRef();
+    ensureBitmaps(cT);
     const i = nearestLoaded(want);
     if (i < 0) return;
     const f = list[i];
@@ -751,7 +759,7 @@ function initSequence(root: HTMLElement, el: {
       shown = i; lastBox = box;
       if (oz.phase === 3 && oz.snap) { const e = smooth(0, 1, oz.t), sc = 1 - e * 0.12; ctx!.globalAlpha = 1 - e; ctx!.drawImage(oz.snap, (W - W * sc) / 2, (H - H * sc) / 2, W * sc, H * sc); ctx!.globalAlpha = 1; }
     } else if (!f.pano) { const im = bitmaps.get(i)!; const s = Math.max(W / im.width, H / im.height); const cx = f.room ? 0.5 : lerp(0.735, f.dx, smooth(0.03, 0.25, f.p)); box = { dw: im.width * s, dh: im.height * s, ox: clamp(W / 2 - cx * im.width * s, W - im.width * s, 0), oy: (H - im.height * s) / 2 }; }
-    if (el.copy) { const o = 1 - smooth(T.copyOut[0], T.copyOut[1], prog); el.copy.style.opacity = String(o); el.copy.style.transform = `translateY(${(1 - o) * -40}px)`; el.copy.style.visibility = o < 0.01 ? 'hidden' : 'visible'; }
+    if (el.copy) { const o = 1 - smooth(T.copyOut[0], T.copyOut[1], prog); el.copy.style.opacity = String(o); el.copy.style.transform = `translateY(${(1 - o) * -40}px)`; el.copy.style.visibility = o < 0.01 ? 'hidden' : 'visible'; root.style.setProperty('--scrim-o', (0.25 + 0.75 * o).toFixed(3)); }
     if (!f.room) {
       anchors = streetAnchors(v3 ?? streetView(f.p, frameW / frameH, doorC, DREF), box3 ?? box, el.door, 1 - smooth(T.door[1] - 0.03, T.through[1], prog));
       const [hx, hy] = anchors.proj(doorC[0], doorC[1], DREF);
@@ -782,7 +790,10 @@ function initSequence(root: HTMLElement, el: {
   function start() { if (running) return; running = true; raf = requestAnimationFrame(frame); }
   cleanups.push(() => { running = false; cancelAnimationFrame(raf); });
 
-  // load: a coarse pass first (every 8th frame), then fill in, nearest to the current position first
+  // load on demand: only the frames around where the visitor is, more of them ahead than behind, every 4th first,
+  // then every 2nd, then the rest; never the whole tour up front. Before the walk starts only the first few
+  // frames come, after the page itself has loaded. Phones get smaller frames (tour/m/, same framing).
+  const small = matchMedia('(max-width: 760px)').matches;
   fetch('/scene/tour/manifest.json').then((r) => r.json()).then((m: { w?: number; h?: number; frames: SeqFrame[]; pano?: SeqPano; piano?: SeqPiano; stops?: SeqStops; objects?: SeqObjects }) => {
     if (!alive) return;
     list = m.frames;
@@ -791,22 +802,36 @@ function initSequence(root: HTMLElement, el: {
     pianoM = m.piano ?? null;
     stopsM = m.stops ?? null; objM = m.objects ?? null;
     for (let i = 0; i < list.length; i++) imgs.push(null);
-    const order: number[] = [];
-    for (const stride of [8, 4, 2, 1]) for (let i = 0; i < list.length; i += stride) if (!order.includes(i)) order.push(i);
-    let next = 0, active = 0;
+    let active = 0, ready = false;
     const pump = () => {
-      while (alive && active < 5 && next < order.length) {
-        const cur = indexFor(tourP(target, walker.w.target));
-        // move frames near the visitor's position to the front of the queue
-        const rest = order.slice(next).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur));
-        order.splice(next, rest.length, ...(next < 24 ? order.slice(next) : rest));
-        const i = order[next++];
+      if (!ready) return;
+      const c = indexFor(tourP(target, walker.w.target));
+      const started = target > 0.0005 || prog > 0.0005;
+      const ahead = started ? 30 : 6, behind = started ? 8 : 0;
+      if (aheadTo >= 0 && c >= aheadTo) aheadTo = -1;
+      pumpTo = c;
+      while (alive && active < (aheadTo >= 0 ? 6 : 4)) {
+        let best = -1, bestK = 1e9;
+        for (let i = Math.max(0, c - behind); i <= Math.min(list.length - 1, Math.max(c + ahead, aheadTo)); i++) {
+          if (imgs[i]) continue;
+          const k = Math.abs(i - c) * (i < c ? 2 : 1) + (i % 4 === 0 ? 0 : i % 2 === 0 ? 8 : 16);
+          if (k < bestK) { bestK = k; best = i; }
+        }
+        if (best < 0) return;
+        const i = best, name = `f${String(i).padStart(3, '0')}.webp`;
         const im = new Image(); im.decoding = 'async'; imgs[i] = im; active++;
-        im.onload = im.onerror = () => { active--; const c = indexFor(tourP(target, walker.w.target)); if (Math.abs(i - c) <= WINDOW) ensureBitmaps(c); pump(); };
-        im.src = `/scene/tour/f${String(i).padStart(3, '0')}.webp`;
+        im.onload = () => { active--; const c2 = indexFor(tourP(target, walker.w.target)); if (Math.abs(i - c2) <= WINDOW) ensureBitmaps(c2); pump(); };
+        im.onerror = () => {
+          if (small && im.src.includes('/tour/m/')) { im.src = `/scene/tour/${name}`; return; }   // no phone copy: the full one
+          active--; pump();
+        };
+        im.src = `/scene/tour/${small ? 'm/' : ''}${name}`;
       }
     };
-    pump();
+    pumpRef = pump;
+    const go = () => { if (ready || !alive) return; ready = true; pump(); start(); };
+    if (document.readyState === 'complete') go();
+    else { window.addEventListener('load', go, { once: true }); setTimeout(go, 3000); }
     start();
   }).catch(() => { html.classList.remove('seq-tour'); html.classList.add('scene-static'); });
 
@@ -1164,7 +1189,7 @@ export function initScene(root: HTMLElement): () => void {
     }
 
     // DOM overlay
-    if (copy) { const o = 1 - smooth(T.copyOut[0], T.copyOut[1], prog); copy.style.opacity = String(o); copy.style.transform = `translateY(${(1 - o) * -40}px)`; copy.style.visibility = o < 0.01 ? 'hidden' : 'visible'; }
+    if (copy) { const o = 1 - smooth(T.copyOut[0], T.copyOut[1], prog); copy.style.opacity = String(o); copy.style.transform = `translateY(${(1 - o) * -40}px)`; copy.style.visibility = o < 0.01 ? 'hidden' : 'visible'; root.style.setProperty('--scrim-o', (0.25 + 0.75 * o).toFixed(3)); }
     if (hint) {
       const mx = aspect < 1 ? 0.8 : 0.9, off = Math.max(0, doorScreen[0] - mx - 0.16, 0.04 - doorScreen[0]);
       const o = (1 - smooth(0.2, 0.28, prog)) * (lights > 0.5 ? 1 : 0) * (1 - smooth(0, 0.08, off));

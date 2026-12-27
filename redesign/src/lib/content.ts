@@ -14,6 +14,10 @@ export const events = eventsData;
 export const about = aboutData;
 export const album = albumData;
 export const series = seriesData;
+export type Episode = (typeof seriesData.episodes)[number];
+/** Episodes that are out (have a video), newest first; and the one to feature. */
+export const releasedEpisodes = seriesData.episodes.filter((e) => !!e.youtube).sort((a, b) => b.n - a.n);
+export const latestEpisode = releasedEpisodes[0];
 export const testimonials = testimonialsData;
 export const gallery = galleryData;
 

@@ -1,8 +1,13 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
+// the address the site is served from: link previews and canonical links need it absolute. SITE_URL wins (set it when
+// the site moves to its own domain); on Vercel the project's production address is used; otherwise the domain.
+const env = process.env;
+const site = env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`) || (env.VERCEL_URL && `https://${env.VERCEL_URL}`) || 'https://ilysiapierce.com';
+
 export default defineConfig({
-  site: 'https://ilysiapierce.com',
+  site,
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   devToolbar: { enabled: false },
   // old WordPress addresses keep working
@@ -10,7 +15,7 @@ export default defineConfig({
     '/about-ilysia': '/about/',
     '/blessed-the-album': '/album/',
     '/blessed': '/album/',
-    '/the-blessed-series': '/album/#series',
+    '/the-blessed-series': '/blessed-series/',
     '/event': '/performances/',
     '/events': '/performances/',
     '/events/list': '/performances/',

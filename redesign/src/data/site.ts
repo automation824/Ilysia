@@ -12,6 +12,7 @@ export const site = {
 
 export const nav = [
   { label: 'Music', href: '/album/' },
+  { label: 'Blessed Series', href: '/blessed-series/' },
   { label: 'About', href: '/about/' },
   { label: 'Performances', href: '/performances/' },
   { label: 'Gallery', href: '/gallery/' },

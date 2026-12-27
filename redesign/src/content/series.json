@@ -7,9 +7,24 @@
   "Hope",
   "Inspiration"
  ],
- "releaseLabel": "The inaugural release",
- "releaseTitle": "There’s Something About Those Candles",
- "releaseNote": "An Official Animated Chanukah Music Video",
- "youtube": "MiRLKSYkvJU",
- "image": "2026/12/921769661_1168118342398499_7822978560561542620_n.png"
+ "image": "2026/12/921769661_1168118342398499_7822978560561542620_n.png",
+ "channel": "https://www.youtube.com/user/ipierce4",
+ "episodes": [
+  {
+   "n": 1,
+   "title": "There’s Something About Those Candles",
+   "note": "An Official Animated Chanukah Music Video",
+   "date": "2026-12-05",
+   "youtube": "MiRLKSYkvJU",
+   "news": "/news/the-blessed-series-episode-1-theres-something-about-those-candles/"
+  },
+  {
+   "n": 2,
+   "title": null,
+   "note": "Coming soon",
+   "date": null,
+   "youtube": null,
+   "news": null
+  }
+ ]
 }

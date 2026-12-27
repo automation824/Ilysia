@@ -1,8 +1,8 @@
 /**
  * About page.
- *  - "The voice": her portrait (singing into the studio mic) redrawn as living sound-wave lines on a 2D canvas.
- *    Bright parts of the photo make the waves swing; the pointer sends ripples; the music player's level
- *    makes the waves dance; scrolling away calms them to silence.
+ *  - "The voice": her portrait (singing into the studio mic) as the photo itself, so you know her at once, with
+ *    fine gold sound-wave lines drawn over it as an accent (thick where the photo is bright). The pointer sends
+ *    ripples; the music player's level makes the waves dance and glow; scrolling away calms them to silence.
  *  - chapters: words light up as you read (scroll-scrubbed), photos wipe in
  *  - numbers: rolling odometer digits
  */
@@ -25,6 +25,7 @@ export function initVoice(section: HTMLElement): () => void {
   let field: Float32Array | null = null;         // brightness per (row, col) inside the portrait box
   let box = { x: 0, y: 0, w: 1, h: 1 };
   let bg: HTMLCanvasElement | null = null;
+  let photo: HTMLCanvasElement | null = null;     // the portrait itself, cropped like the lines and faded at its edges
   const img = new Image();
   const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, energy: 0 };
   let leave = 0, level = 0;
@@ -56,6 +57,7 @@ export function initVoice(section: HTMLElement): () => void {
     const vw = box.w / s, vh = box.h / s;
     const sx = img.naturalWidth * 0.04 + (cw - vw) * 0.5, sy = (ch - vh) * 0.2;
     g.drawImage(img, sx, sy, vw, vh, 0, 0, COLS, ROWS);
+    buildPhoto(sx, sy, vw, vh);
     const d = g.getImageData(0, 0, COLS, ROWS).data;
     field = new Float32Array(COLS * ROWS);
     for (let i = 0; i < COLS * ROWS; i++) {
@@ -64,8 +66,28 @@ export function initVoice(section: HTMLElement): () => void {
     }
   }
 
+  function buildPhoto(sx: number, sy: number, vw: number, vh: number) {
+    const pw = Math.round(box.w * dpr), ph = Math.round(box.h * dpr);
+    photo = document.createElement('canvas'); photo.width = pw; photo.height = ph;
+    const g = photo.getContext('2d')!;
+    g.drawImage(img, sx, sy, vw, vh, 0, 0, pw, ph);
+    // a touch of the night's blue in the shadows, so the photo sits in the scene
+    g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(40,44,140,0.35)'; g.fillRect(0, 0, pw, ph);
+    // feather the edges into the night: soft on every side, longest toward the text
+    g.globalCompositeOperation = 'destination-in';
+    const wide = W > H * 1.05;
+    const fx = g.createLinearGradient(0, 0, pw, 0);
+    fx.addColorStop(0, 'rgba(0,0,0,0)'); fx.addColorStop(wide ? 0.3 : 0.08, 'rgba(0,0,0,1)'); fx.addColorStop(0.92, 'rgba(0,0,0,1)'); fx.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fx; g.fillRect(0, 0, pw, ph);
+    const fy = g.createLinearGradient(0, 0, 0, ph);
+    fy.addColorStop(0, 'rgba(0,0,0,0)'); fy.addColorStop(0.08, 'rgba(0,0,0,1)'); fy.addColorStop(0.82, 'rgba(0,0,0,1)'); fy.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fy; g.fillRect(0, 0, pw, ph);
+    g.globalCompositeOperation = 'source-over';
+  }
+
   // pixel buffer for the engraving (CPU friendly: no big vector paths), scaled up onto the canvas
   let buf: HTMLCanvasElement | null = null, bctx: CanvasRenderingContext2D | null = null, pix: ImageData | null = null, px32: Uint32Array | null = null;
+  let fade: HTMLCanvasElement | null = null;      // the photo's soft edges, for the lines too
   let BW = 1, BH = 1;
   const rowColor = new Uint32Array(ROWS);
   function ensureBuffer() {
@@ -77,6 +99,15 @@ export function initVoice(section: HTMLElement): () => void {
     bctx = buf.getContext('2d')!;
     pix = bctx.createImageData(BW, BH);
     px32 = new Uint32Array(pix.data.buffer);
+    fade = document.createElement('canvas'); fade.width = BW; fade.height = BH;
+    const fg = fade.getContext('2d')!, wide = W > H * 1.05;
+    const fx = fg.createLinearGradient(0, 0, BW, 0);
+    fx.addColorStop(0, 'rgba(0,0,0,0)'); fx.addColorStop(wide ? 0.3 : 0.08, 'rgba(0,0,0,1)'); fx.addColorStop(0.92, 'rgba(0,0,0,1)'); fx.addColorStop(1, 'rgba(0,0,0,0)');
+    fg.fillStyle = fx; fg.fillRect(0, 0, BW, BH);
+    fg.globalCompositeOperation = 'destination-in';
+    const fy = fg.createLinearGradient(0, 0, 0, BH);
+    fy.addColorStop(0, 'rgba(0,0,0,0)'); fy.addColorStop(0.08, 'rgba(0,0,0,1)'); fy.addColorStop(0.82, 'rgba(0,0,0,1)'); fy.addColorStop(1, 'rgba(0,0,0,0)');
+    fg.fillStyle = fy; fg.fillRect(0, 0, BW, BH);
     // gold at the top → amber → blossom pink at the bottom (packed little-endian ABGR, alpha added per pixel)
     const stops = [[255, 226, 168], [242, 179, 92], [232, 138, 168]];
     for (let r = 0; r < ROWS; r++) {
@@ -106,7 +137,7 @@ export function initVoice(section: HTMLElement): () => void {
     const speed = 1.6 + level * 4;
     const mx = (mouse.x - box.x) * sc, my = (mouse.y - box.y) * sc, R = 220 * sc;
     const ripA = rowH * (1.6 + mouse.energy * 2);
-    const thMax = rowH * 0.94 * intro * (1 - leave * 0.5);
+    const thMax = rowH * (0.42 + level * 0.3) * intro * (1 - leave * 0.5);   // fine lines: the photo shows through
     const d32 = px32!;
     d32.fill(0);
     for (let r = 0; r < ROWS; r++) {
@@ -138,9 +169,14 @@ export function initVoice(section: HTMLElement): () => void {
       }
     }
     bctx!.putImageData(pix!, 0, 0);
+    if (fade) { bctx!.globalCompositeOperation = 'destination-in'; bctx!.drawImage(fade, 0, 0); bctx!.globalCompositeOperation = 'source-over'; }
     ctx.imageSmoothingEnabled = true;
-    ctx.globalAlpha = 0.96 * (1 - leave * 0.6);
+    // the photo first, the gold waves over it (screen: they only ever add light)
+    if (photo) { ctx.globalAlpha = intro * (1 - leave * 0.5); ctx.drawImage(photo, box.x * dpr, box.y * dpr); }
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = (0.34 + level * 0.4) * (1 - leave * 0.6);
     ctx.drawImage(buf!, box.x * dpr, box.y * dpr, box.w * dpr, box.h * dpr);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
 

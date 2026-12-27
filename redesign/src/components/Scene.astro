@@ -36,6 +36,7 @@ const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv
     <div class="scrim" aria-hidden="true"></div>
 
     <div class="copy container" data-scene-copy>
+      <a class="series-chip" href="/blessed-series/" data-hero-in data-cursor="link"><span class="new">New</span><span>The Blessed Series · <b>Watch now</b></span><span aria-hidden="true">→</span></a>
       <span class="eyebrow" data-hero-in>Ilysia Pierce · Singer, Cantor &amp; Recording Artist</span>
       <h1 id="scene-title" class="display title" data-hero-split>Songs about G‑d, <em>light</em> &amp; gratitude</h1>
       <p class="lede" data-hero-in><strong>BLESSED</strong> — the debut album. A collection of beautiful interfaith spiritual songs, now streaming everywhere.</p>
@@ -191,6 +192,15 @@ const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv
 
   .copy { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; pointer-events: none; }
   .copy > * { pointer-events: auto; max-width: 40rem; }
+  /* the newest thing first: the Blessed Series */
+  .series-chip {
+    display: inline-flex; align-self: flex-start; align-items: center; gap: 12px; margin-bottom: 22px; padding: 6px 16px 6px 6px; pointer-events: auto; border-radius: 999px; font-size: 0.86rem;
+    color: #fff; background: rgb(20 18 60 / 0.42); border: 1px solid rgb(242 179 92 / 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    text-shadow: 0 1px 8px rgb(10 8 40 / 0.6); transition: background-color 0.3s, border-color 0.3s;
+  }
+  .series-chip b { color: #f2b35c; font-weight: 600; }
+  .series-chip .new { padding: 4px 10px; border-radius: 999px; background: #f2b35c; color: #1d2160; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; text-shadow: none; }
+  .series-chip:hover { background: rgb(20 18 60 / 0.6); border-color: #f2b35c; }
   .title { margin-top: 22px; font-size: clamp(3.2rem, 7.2vw, 8.6rem); max-width: 10.5ch; text-shadow: 0 4px 40px rgb(10 8 40 / 0.55); }
   .lede { margin-top: 26px; font-size: 1.08rem; color: var(--text); text-shadow: 0 2px 16px rgb(10 8 40 / 0.7); }
   .lede strong { font-weight: 600; letter-spacing: 0.06em; }
@@ -221,14 +231,17 @@ const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv
   @keyframes door-pulse { 0%, 100% { transform: scale(0.86); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
   @media (max-aspect-ratio: 1/1) { .door-hint { --dx: 74%; } }
 
+  /* a dark backing rises behind the bar: the white captions stay readable over the brightest rooms */
+  .room-ui::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: -140px; z-index: -1; pointer-events: none; background: linear-gradient(0deg, rgb(12 10 34 / 0.86) 0%, rgb(12 10 34 / 0.7) 38%, rgb(12 10 34 / 0.32) 70%, transparent); }
   .room-ui { position: absolute; inset: auto 0 0 0; z-index: 6; padding-bottom: 96px; opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
   .room-ui:global(.is-on) { opacity: 1; visibility: visible; transition: opacity 0.6s; }
   .room-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }
   /* the strip itself lets the pointer through to the room (the piano sits low in the picture); only its controls catch it */
   .room-ui, .room-bar, .room-meta, .room-tip { pointer-events: none; }
   .room-nav, .room-actions { pointer-events: auto; }
-  .room-caption { font-family: var(--serif); font-size: clamp(1.8rem, 3.4vw, 3.2rem); line-height: 1.05; margin-top: 12px; text-shadow: 0 2px 24px rgb(0 0 0 / 0.55); max-width: 20ch; }
-  .room-count { display: block; margin-top: 10px; font-size: 0.8rem; letter-spacing: 0.14em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .room-caption { font-family: var(--serif); font-size: clamp(1.8rem, 3.4vw, 3.2rem); line-height: 1.05; margin-top: 12px; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 2px 18px rgb(0 0 0 / 0.65); max-width: 20ch; }
+  .room-meta .eyebrow { text-shadow: 0 1px 8px rgb(0 0 0 / 0.7); }
+  .room-count { display: block; margin-top: 10px; font-size: 0.8rem; letter-spacing: 0.14em; color: rgb(255 255 255 / 0.82); text-shadow: 0 1px 6px rgb(0 0 0 / 0.7); font-variant-numeric: tabular-nums; }
   .room-actions { display: flex; gap: 10px; }
   .room-nav { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 999px; background: rgb(29 33 96 / 0.55); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .nav-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--text); border: 1px solid var(--line); transition: background-color 0.3s, color 0.3s; }
@@ -240,7 +253,7 @@ const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv
   .stop:hover span { background: var(--text); transform: scale(1.4); }
   .stop:global(.is-current) span { background: var(--accent); transform: scale(1.7); box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.8); }
   .stop.place:global(.is-current) span { transform: rotate(45deg) scale(1.7); }
-  .room-tip { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+  .room-tip { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 6px rgb(0 0 0 / 0.7); white-space: nowrap; }
 
   .skip {
     position: absolute; z-index: 6; right: var(--pad); top: 104px; padding: 8px 14px; border-radius: 999px;
@@ -252,7 +265,8 @@ const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv
   :global(html.export-mode) :is(.copy, .door-hint, .door-hit, .street-tip, .notes, .street3d, .room-ui, .skip, .scrim, .petals, .piano, .piano-hint, .closer) { visibility: hidden !important; }
 
   /* at the piano */
-  .scrim { transition: opacity 0.6s; }
+  /* the scrim is there for the hero copy: it eases off with it (to a quarter), so the rooms are seen clearly */
+  .scrim { transition: opacity 0.6s; opacity: var(--scrim-o, 1); }
   .scene:global(.is-piano) .scrim { opacity: 0; }
   .scene:global(.is-piano) .room-ui { opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
   .piano { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
@@ -349,7 +363,8 @@ const payload = JSON.stringify({ door, frames: frames.map(({ caption, aspect, uv
     .street-tip { bottom: 92px; max-width: calc(100vw - 40px); white-space: normal; text-align: center; font-size: 0.62rem; letter-spacing: 0.1em; padding: 7px 12px; }
     .room-nav { order: 3; width: 100%; justify-content: space-between; }
     .stop { width: 14px; }
-    .copy { justify-content: flex-start; padding-top: 120px; }
+    .copy { justify-content: flex-start; padding-top: 140px; }
+    .series-chip { margin-bottom: 18px; font-size: 0.8rem; gap: 10px; }
     .title { font-size: clamp(2.7rem, 12vw, 4rem); }
     .room-ui { padding-bottom: 84px; }
     .skip { top: 84px; }

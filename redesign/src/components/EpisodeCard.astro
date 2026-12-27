@@ -1,0 +1,51 @@
+---
+/**
+ * One episode of The Blessed Series (src/content/series.json → episodes). Out: the video (a YouTube facade:
+ * nothing loads from YouTube until it is played), its number, date and title, and its story on the news page.
+ * Not out yet (no `youtube` id): a "coming soon" slot over the series artwork. To add Episode 2, fill in its
+ * entry in series.json: title, note, date, youtube (and news, once there is a post).
+ */
+import { Picture } from 'astro:assets';
+import YouTube from './YouTube.astro';
+import { series, fmtDate, type Episode } from '../lib/content';
+import { img, hasImg } from '../lib/assets';
+
+interface Props { ep: Episode; big?: boolean }
+const { ep, big = false } = Astro.props;
+const out = !!ep.youtube;
+const art = series.image && hasImg(series.image) ? img(series.image) : null;
+const title = ep.title ?? `Episode ${ep.n}`;
+---
+<article class:list={['ep', { big, soon: !out }]}>
+  {out ? (
+    <YouTube id={ep.youtube!} title={`The Blessed Series, Episode ${ep.n}: ${title}`} label={`Watch Episode ${ep.n}`} poster="/media/series-poster.webp" />
+  ) : (
+    <div class="ep-soon" aria-hidden="true">
+      {art && <Picture src={art} formats={['webp']} fallbackFormat="jpg" widths={[480, 900]} sizes="(max-width: 900px) 92vw, 40vw" alt="" loading="lazy" />}
+      <span class="ep-soon-label">Coming soon</span>
+    </div>
+  )}
+  <div class="ep-meta">
+    <span class="ep-k">Episode {ep.n}{out && ep.date ? ` · ${fmtDate(ep.date)}` : ''}</span>
+    <h3 class="ep-title">{out ? title : 'The next episode is on its way'}</h3>
+    {out && ep.note && <p class="ep-note">{ep.note}</p>}
+    {!out && <p class="ep-note">Subscribe on YouTube to hear about it first.</p>}
+    {out && ep.news && <a class="ep-link link-underline" href={ep.news} data-cursor="link">Read the story →</a>}
+    {!out && series.channel && <a class="ep-link link-underline" href={series.channel} target="_blank" rel="noopener" data-cursor="link">Subscribe on YouTube ↗</a>}
+  </div>
+</article>
+
+<style>
+  .ep { display: grid; gap: 18px; align-content: start; }
+  .ep-soon { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 18px; background: var(--bg-3, #1d2160); box-shadow: 0 0 0 1px var(--line); }
+  .ep-soon :global(img), .ep-soon :global(picture) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.6) brightness(0.55); }
+  .ep-soon-label {
+    position: absolute; left: 16px; bottom: 16px; padding: 9px 18px; border-radius: 999px; white-space: nowrap;
+    font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: #fff; background: rgb(20 16 40 / 0.55); border: 1px solid rgb(255 255 255 / 0.4);
+  }
+  .ep-k { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .ep-title { margin-top: 8px; font-family: var(--serif); font-weight: 400; font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.1; }
+  .big .ep-title { font-size: clamp(1.8rem, 3vw, 2.8rem); }
+  .ep-note { margin-top: 8px; color: var(--text-dim); font-size: 0.95rem; }
+  .ep-link { display: inline-block; margin-top: 12px; font-size: 0.9rem; color: var(--accent-hi); }
+</style>

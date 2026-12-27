@@ -1,0 +1,83 @@
+---
+/**
+ * The Blessed Series: animated music videos. The artwork and the series' line up top, then every episode from
+ * src/content/series.json (the newest first, then the ones still to come). No new animation here: the page's
+ * motion is the site's ordinary reveals; the videos load from YouTube only when played (components/YouTube.astro).
+ */
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import EpisodeCard from '../components/EpisodeCard.astro';
+import { series, releasedEpisodes, latestEpisode } from '../lib/content';
+import { img, hasImg } from '../lib/assets';
+
+const art = series.image && hasImg(series.image) ? img(series.image) : null;
+const upcoming = series.episodes.filter((e) => !e.youtube).sort((a, b) => a.n - b.n);
+const older = releasedEpisodes.slice(1);
+---
+<Base ogImage="/og/blessed-series.jpg" title="The Blessed Series · Ilysia Pierce" description={`${series.title}: animated music videos by Ilysia Pierce. ${series.tagline}`}>
+  <section class="sh night" aria-labelledby="series-title">
+    {art && (
+      <div class="sh-art" aria-hidden="true">
+        <Picture src={art} formats={['webp']} fallbackFormat="jpg" widths={[900, 1600, 2033]} sizes="100vw" alt="" loading="eager" fetchpriority="high" />
+      </div>
+    )}
+    <div class="container sh-copy">
+      <span class="eyebrow" data-hero-in>Animated music videos</span>
+      <h1 id="series-title" class="display sh-title" data-hero-split>The Blessed <em>Series</em></h1>
+      <p class="lede" data-hero-in>{series.tagline}</p>
+      <ul class="pillars" data-hero-in>{series.pillars.map((p) => <li>{p}</li>)}</ul>
+      <div class="sh-cta" data-hero-in>
+        {latestEpisode && <a class="btn btn-gold" href="#episodes" data-cursor="link">Watch Episode {latestEpisode.n}</a>}
+        {series.channel && <a class="btn btn-ghost" href={series.channel} target="_blank" rel="noopener" data-cursor="link">Subscribe on YouTube ↗</a>}
+      </div>
+    </div>
+  </section>
+
+  <section id="episodes" class="eps section" aria-labelledby="eps-title">
+    <div class="container">
+      <span class="eyebrow" data-reveal>The episodes</span>
+      <h2 id="eps-title" class="h2" data-split>Now <em>showing</em></h2>
+      <div class="eps-grid">
+        {latestEpisode && <div class="eps-main" data-reveal><EpisodeCard ep={latestEpisode} big /></div>}
+        <div class="eps-side">
+          {upcoming.map((ep) => <div data-reveal><EpisodeCard ep={ep} /></div>)}
+          {older.map((ep) => <div data-reveal><EpisodeCard ep={ep} /></div>)}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="collab section" aria-label="Collaborate">
+    <div class="container collab-row" data-reveal>
+      <p class="collab-line">Would you like to bring the Blessed Series to your community, school or event?</p>
+      <a class="btn btn-ghost" href="/contact/?topic=event" data-cursor="link">Reach out</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sh { position: relative; isolation: isolate; overflow: clip; padding: clamp(120px, 13vw, 190px) 0 clamp(70px, 8vw, 120px); }
+  .sh-art { position: absolute; inset: 0 0 auto; z-index: -1; height: min(78vh, 760px); }
+  .sh-art :global(picture), .sh-art :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; }
+  .sh-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(var(--bg-rgb) / 0.92) 0%, rgb(var(--bg-rgb) / 0.62) 42%, rgb(var(--bg-rgb) / 0.1) 75%), linear-gradient(180deg, transparent 55%, var(--bg) 100%); }
+  .sh-copy { position: relative; max-width: var(--max); }
+  .sh-title { margin-top: 20px; max-width: 9ch; }
+  .sh .lede { margin-top: 24px; max-width: 30rem; font-size: 1.12rem; }
+  .pillars { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .pillars li { padding: 8px 16px; border: 1px solid rgb(var(--accent-rgb) / 0.45); border-radius: 999px; font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+  .sh-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+
+  .eps .h2 { margin-top: 18px; }
+  .eps-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(28px, 4vw, 64px); margin-top: clamp(32px, 4vw, 56px); align-items: start; }
+  .eps-side { display: grid; gap: clamp(28px, 3vw, 44px); }
+
+  .collab { border-top: 1px solid var(--line); }
+  .collab-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+  .collab-line { font-family: var(--serif); font-size: clamp(1.4rem, 2.4vw, 2.1rem); line-height: 1.15; max-width: 30ch; }
+
+  @media (max-width: 900px) {
+    .eps-grid { grid-template-columns: 1fr; }
+    .sh-art { height: 56vh; }
+    .sh-art::after { background: linear-gradient(180deg, rgb(var(--bg-rgb) / 0.35) 0%, rgb(var(--bg-rgb) / 0.75) 55%, var(--bg) 100%); }
+  }
+</style>

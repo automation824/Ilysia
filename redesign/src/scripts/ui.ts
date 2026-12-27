@@ -91,7 +91,7 @@ function youtube() {
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.src = `/media/yt/${id}.webp`;
+    img.src = el.dataset.poster || `/media/yt/${id}.webp`;
     img.addEventListener('error', () => img.remove(), { once: true });
     const btn = document.createElement('button');
     btn.type = 'button';
